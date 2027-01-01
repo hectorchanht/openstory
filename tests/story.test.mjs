@@ -52,6 +52,8 @@ const STORIES = [
     says: [/The old tale mentions a son, and gives him no name and no words/, /His last question, here, is a flat statement/, /Everything after the line in the middle is ours/, /Nobody can show that it did/, /scholars doubt that he wrote this chapter himself/, /Neither book tells us/, /So the wheelmaker was not right about everything/, /two studies cannot settle it/, /not the whole books/, /We read only its summary/] },
   { slug: 'seven-in-ten', label: /Fiction[\s\S]*小說/, refrain: [[/>“How sure\?<br>Write it down\.”</g, 3], [/>「有幾肯定？<br>寫低佢。」</g, 3]],
     says: [/The village is made up, and the sum is real/i, /Bram is not one of them/, /Pia goes a little too far/, /by luck alone/, /Ten evenings are too few to say/, /So the number alone is not enough/, /We have read only its summary/, /We worked out the scores and the chances ourselves/] },
+  { slug: 'the-wave-with-no-earthquake', label: /True story[\s\S]*史實/, refrain: [[/>The sea came in\.<br>The land lay still\.</g, 3], [/>海水湧入嚟。<br>塊地冇郁過。</g, 3]],
+    says: [/No people, no events and no speeches are added/, /The line that comes back is ours/, /is our thought, not his/, /The headman’s page did not solve the puzzle/, /but the page is not signed/, /Nobody is sure any more what it meant/, /Nobody can show for certain that it was this one/, /Nobody can name the day/, /but not the whole book/, /We read only the summary of the first/, /A story is not safety advice/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -497,4 +499,29 @@ test('seven-in-ten: the scores and the chances come out of the ten evenings, and
   assert.equal(12 / 20, 6 / 10);
   for (const s of ['After twenty days', 'right twelve times', 'Rain, seven times', 'Three times she was wrong', 'six in ten', 'one of my four', '二十日', '十二次', '落雨，七次', '錯咗三次', '十次有六次', '嗰四次']) assert.ok(t.includes(s), s);
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.cloud\{/);
+});
+
+test('the-wave-with-no-earthquake: the clocks, the years and the trees add up, and the picture has seven waves and no towering one', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'the-wave-with-no-earthquake');
+  const [n, t] = [text(notes), text(tale)];
+  // midnight at the end of 27 January in Japan, less ten hours at sea, less seventeen hours of clocks
+  assert.ok(n.includes('between 27 and 28 January. Take away ten hours for the crossing, and 17 more') && n.includes('減十個鐘過大洋，再減 17 個鐘時差'));
+  const quake = new Date(Date.UTC(1700, 0, 28, 0) - (10 + 17) * 36e5);
+  assert.deepEqual([quake.getUTCMonth(), quake.getUTCDate(), quake.getUTCHours()], [0, 26, 21]);
+  for (const s of ['26 January 1700, at about nine', '1700 年 1 月 26 日，大約九點']) assert.ok(t.includes(s), s);
+  // solved in 1996, and the headman's page noticed two years after that
+  const [, solved, after] = /In (\d{4}) researchers in Japan put the two together[\s\S]*?(Two) years later/.exec(t);
+  assert.equal(after, 'Two');
+  assert.ok(n.includes(`People worked that out ${solved - 1700} years later`) && n.includes(`要到 ${solved - 1700} 年後`) && whole.includes(`The answer took ${solved - 1700} years.`));
+  assert.ok(n.includes(`His page came to light in ${+solved + 2}`) && n.includes(`佢嗰頁 ${+solved + 2} 年先至俾人發現`));
+  // eight trees: one lived on, seven did not
+  assert.ok(n.includes('the roots of eight of the drowned cedars. One had lived on until 1708. The other seven') && n.includes('八棵') && n.includes('另外七棵'));
+  assert.equal(8 - 1, 7);
+  // 1699 by the sun is the Year of the Rabbit, the fourth of the twelve (year 4 was a Rat year)
+  assert.equal((1699 - 4) % 12, 3);
+  for (const s of ['about seven times', 'the old people and the children to go up to the shrine', 'In this village, and near it, there was none', 'Could it be such a thing?', '大約七次', '老人家同細路', '會唔會就係呢樣嘢？']) assert.ok(t.includes(s), s);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.equal(/<g id="waves"[\s\S]*?<\/g>/.exec(scene)[0].match(/<path/g).length, 7);
+  assert.ok(n.includes('The seven pale lines on the water stand for the seven times') && n.includes('水面嗰七條淺色嘅線'));
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.tide\{/);
 });

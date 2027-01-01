@@ -27,6 +27,7 @@ self.DAWN_OFFLINE = [
   "/the-night-clerk",
   "/the-same-boat",
   "/the-seabird",
+  "/the-wave-with-no-earthquake",
   "/turn-the-chariot-round",
   "/two-quilts-one-bed",
   "/what-the-hand-knows",
