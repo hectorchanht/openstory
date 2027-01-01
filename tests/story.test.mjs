@@ -40,6 +40,8 @@ const STORIES = [
     says: [/No people, no events and no speeches/, /We have not seen the letter Webster sent/, /not every widow in our numbers was paid/, /It cannot tell you about yourself/, /The title page of 1748 names neither of them/, /we have not found a source from the time for it/, /We have not seen the magazine itself/, /not every page/, /A story is not insurance advice/] },
   { slug: 'easy-to-say', label: /Legend[\s\S]*傳說/, refrain: [[/>“A child of three can say it\.<br>A man of eighty cannot do it\.”</g, 3], [/>「三歲細路都識講。<br>八十歲老人都做唔到。」</g, 3]],
     says: [/Nobody can show that it took place/, /its old man is a hundred, not eighty/, /Bai did not come to Hangzhou until 822/, /Everything after the line in the middle/, /no book says that the old man meant himself/, /we have not read all of them/, /Its life of him does not mention Bai/, /not the whole books/] },
+  { slug: 'seven-bridges', label: /Retelling[\s\S]*改編/, refrain: [[/>“Seven bridges\. Each one once\.”</g, 3], [/>「七條橋。<br>每條行一次。」</g, 3], [/Six\. One left over\./g, 3], [/六條。差一條。/g, 3]],
+    says: [/nobody claimed that it could/, /We do not know of anybody who spent a week trying/, /Nor do we know that a person in the city found the reason before he did/, /are not a map/, /Nobody has found a quick test that works for every map, and nobody has proved that there is none/, /by one count the walk can now be done, by another it still cannot/, /he did not prove that part in full/, /only Wikipedia’s summary , not his paper/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -289,6 +291,42 @@ test('easy-to-say: the ages and dates in the notes add up, and the picture holds
   const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
   assert.deepEqual(['magpie', 'tuft'].map((k) => scene.split(`href="#${k}"`).length - 1), [3, 80], 'a magpie for each year of the child, a bunch of needles for each year of the old man');
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.wing\{/);
+});
+
+test('seven-bridges: no walk crosses all seven, and the story, its notes and its picture agree', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'seven-bridges');
+  const [n, t] = [text(notes), text(tale)];
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  const city = [...scene.matchAll(/<use href="#bridge" data-ends="([A-D]{2})"/g)].map((m) => m[1]); // A the island, B south, C north, D east
+  assert.deepEqual([...city].sort(), ['AB', 'AB', 'AC', 'AC', 'AD', 'BD', 'CD'], 'the picture joins the places as figure 1 of the paper does');
+  const count = (place, bridges) => bridges.filter((b) => b.includes(place)).length;
+  assert.deepEqual([...'ABCD'].map((p) => count(p, city)), [5, 3, 3, 3]);
+  for (const s of ['the island had five bridges', 'north bank. Three', 'south bank. Three', 'the east. Three', '個島有五條橋', '北岸嘅橋。三條', '南岸。三條', '東面。三條']) assert.ok(t.includes(s), s);
+  // every way to set out and go on until no unused bridge is left: [bridges crossed, where it ends, bridges left over]
+  const walks = (bridges) => {
+    const out = [];
+    const go = (at, left, done) => {
+      let stuck = true;
+      left.forEach((b, i) => { if (b.includes(at)) { stuck = false; go(b.replace(at, ''), left.filter((_, j) => j !== i), done + 1); } });
+      if (stuck) out.push([done, at, left]);
+    };
+    for (const p of 'ABCD') go(p, bridges, 0);
+    return out;
+  };
+  const all = walks(city);
+  const [, ways, six] = /There are (\d+) ways to set out and go on until you are stuck\. (\d+) of them cross six bridges\. None crosses seven/.exec(n);
+  assert.deepEqual([all.length, all.filter((w) => w[0] === 6).length, all.filter((w) => w[0] === 7).length], [+ways, +six, 0]);
+  assert.ok(n.includes(`一共有 ${ways} 種行法。其中 ${six} 種過到六條橋`));
+  assert.ok(all.filter((w) => w[0] === 6).every(([, at, [last]]) => !last.includes(at)), 'after six, the last bridge is never where she stands');
+  const [, twice, bridges] = /that makes (\d+), for (\d+) bridges/.exec(n);
+  assert.deepEqual([+twice, +bridges], [[...'ABCD'].reduce((s, p) => s + count(p, city), 0), city.length]);
+  const letters = [...'ABCD'].reduce((s, p) => s + (count(p, city) + 1) / 2, 0);
+  assert.ok(n.includes(`Seven bridges need ${city.length + 1} letters`) && n.includes(`and that makes ${letters}.`) && letters > city.length + 1);
+  for (const extra of ['AB', 'AC', 'AD', 'BC', 'BD', 'CD']) assert.ok(walks([...city, extra]).some((w) => w[0] === 8), `an eighth bridge ${extra} makes the walk possible`);
+  city.forEach((gone, i) => assert.ok(walks(city.filter((_, j) => j !== i)).some((w) => w[0] === 6), `without ${gone} the other six can be walked`));
+  assert.equal(scene.split('href="#lamp"').length - 1, 6, 'six lamps lit');
+  assert.equal(scene.split('href="#out"').length - 1, 1, 'one lamp out');
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.walk\{/);
 });
 
 test('every story has its own Chinese page title, so none is left over from the page it was copied from', () => {
