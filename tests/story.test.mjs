@@ -48,6 +48,8 @@ const STORIES = [
     says: [/No people, no events and no speeches/, /the book does not say who asked it/, /That is his estimate\. He never measured it on the man himself/, /They did not say that Hans could think/, /Stumpf wrote “probably”, and so do we/, /his end is not known in detail/, /We have not found a source from the time/, /warned against deciding about every animal from one horse/, /nobody could tell for certain whether the dogs had followed their handlers/, /In truth the thirteen came in September/, /not the whole book/] },
   { slug: 'the-first-word', label: /Legend[\s\S]*傳說/, refrain: [[/>He gave them milk\.<br>He said not a word\.</g, 3], [/>佢餵佢哋飲奶。<br>一個字都冇講。</g, 3]],
     says: [/In Herodotus nobody goes back to the hut, and nobody suspects the goats/, /Herodotus has the goats brought to the children, and says no more about them/, /It could not show what the king wanted/, /It was also cruel/, /Nobody can show that it did/, /It may have been a sound that babies make by themselves/, /Never keep words from a baby/, /Nobody had kept them apart/, /Farrar himself liked the story, and thought that it was true/, /We read those two chapters, not the whole book/, /we do not know of one that can/] },
+  { slug: 'what-the-hand-knows', label: /Retelling[\s\S]*改編/, refrain: [[/>“Not too slow\.<br>Not too fast\.”</g, 3], [/>「唔好太慢。<br>唔好太快。」</g, 3]],
+    says: [/The old tale mentions a son, and gives him no name and no words/, /His last question, here, is a flat statement/, /Everything after the line in the middle is ours/, /Nobody can show that it did/, /scholars doubt that he wrote this chapter himself/, /Neither book tells us/, /So the wheelmaker was not right about everything/, /two studies cannot settle it/, /not the whole books/, /We read only its summary/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -445,4 +447,23 @@ test('the-first-word: the years in the notes add up, and the picture has two chi
   assert.deepEqual(['href="#mark"', 'data-child=', 'data-goat=', 'class="bleat"'].map((k) => scene.split(k).length - 1), [2 * 12, 2, 3, 1], 'two years of months, two children, and one goat that gives it away');
   assert.ok(scene.includes('Three goats') && scene.includes('twenty-four marks') && n.includes('The twenty-four marks') && n.includes('二十四條劃痕'));
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.bleat\{/);
+});
+
+test('what-the-hand-knows: the reign and the letters add up, and the picture has thirty spokes, one of them in the son’s hand', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'what-the-hand-knows');
+  const [n, t] = [text(notes), text(tale)];
+  const [, from, to, years] = /from (\d+) to (\d+) BC\. That is (\d+) years/.exec(n).map(Number);
+  assert.equal(from - to, years);
+  assert.ok(n.includes(`公元前 ${from} 年做到 ${to} 年，即係 ${years} 年`));
+  const [, right, all, rest] = /only (\d+) of the (\d+) letters in the right place\. The other (\d+)/.exec(n).map(Number);
+  assert.deepEqual([all, all - right], [26, rest]);
+  assert.ok(n.includes(`${all} 個字母，平均只係擺啱 ${right} 個。另外 ${rest} 個`));
+  assert.ok(t.includes('seventy years old') && t.includes('I am seventy') && t.includes('佢七十歲') && t.includes('我七十歲'));
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  const turns = [...scene.matchAll(/href="#spoke" transform="rotate\((\d+) /g)].map((m) => +m[1]);
+  assert.equal(new Set(turns).size, 29, 'twenty-nine are in');
+  assert.ok(turns.every((d) => d % (360 / 30) === 0 && d < 360), 'each in one of thirty places');
+  assert.deepEqual(['id="last"', 'class="hand"'].map((k) => scene.split(k).length - 1), [1, 2], 'the last spoke, and two hands held up');
+  assert.ok(n.includes('places for thirty spokes') && n.includes('Twenty-nine are in') && n.includes('三十條輻') && n.includes('二十九條'));
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.tassel\{/);
 });
