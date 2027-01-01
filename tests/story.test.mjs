@@ -24,6 +24,8 @@ const STORIES = [
     says: [/There is no Oona, no queen and no frog/, /it crossed the fence at hop 53/, /a close cousin of this rule/, /nobody has found the exact number/] },
   { slug: 'pass-it-on', label: /True story[\s\S]*史實/, refrain: [[/>Pass it on\. A little weaker\.</g, 3], [/>傳落去。再弱啲。</g, 3]],
     says: [/fell ill on 30 March/, /in effect volunteered by the state/, /that this was the first mumps vaccine/, /one of the first to have it, not the very first/, /A story is not medical advice/] },
+  { slug: 'the-same-boat', label: /Fiction[\s\S]*小說/, refrain: [[/>One old plank out\. One new plank in\.</g, 3], [/>拆一塊舊。補一塊新。</g, 3]],
+    says: [/The story is made up\. The puzzle is real/, /for a ship he went by the wood, so he would have taken Tam’s side/, /whole body is replaced every seven years\. It is not/, /nobody can show that the ship in Athens had ever belonged to Theseus/, /not the full papers/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -126,6 +128,17 @@ test('pass-it-on: the story, its notes and its picture agree on the numbers in t
   assert.equal(Math.round(100 * (1 - (vaccinated / outOf) / (sick / of))), +stated);
   for (const s of ['hundred without the vaccine, sixty-one', 'hundred with it, two did', 'After twelve times', 'Seventeen times.', '六十一個中招', '傳咗十二次', '十七次。']) assert.ok(text(tale).includes(s), s);
   assert.equal(whole.match(/<g class="germ"/g).length, 17, 'the picture shows one egg for each passage');
+});
+
+test('the-same-boat: one plank each spring, and the ages, the notes and the picture agree', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'the-same-boat');
+  const WORDS = { six: 6, nine: 9, thirty: 30, 'thirty-eight': 38 };
+  const [planks, start, last] = [/made of ([a-z-]+) planks/, /The spring she was ([a-z-]+)/, /until Mina was ([a-z-]+), and took out the very last/].map((r) => WORDS[r.exec(text(tale))[1]]);
+  assert.equal(start + planks - 1, last, 'the first plank goes at nine, so the thirtieth goes at thirty-eight');
+  assert.ok(text(notes).includes('starting when Mina was nine, brings her to the thirtieth at thirty-eight'));
+  for (const s of ['九歲嗰年春天', '三十塊板砌成', '三十八歲，拆走最後一塊', '三十塊舊板全部砌返埋']) assert.ok(text(tale).includes(s), s);
+  const boats = whole.split('<g class="bob">').slice(1).map((b) => b.match(/<path class="plank"/g).length);
+  assert.deepEqual(boats, [planks, planks], 'two boats in the picture, thirty planks each');
 });
 
 test('the brief on the home page defines all four labels', () => {

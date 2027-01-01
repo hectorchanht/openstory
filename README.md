@@ -6,6 +6,6 @@ Dawn Studio 創始項目：將 Dawn 已經寫成白話嘅知識，變成值得�
 
 網站：https://openstory.dawnstudio.app/
 
-狀態：六個故事已上線，[《夜更檔案員》](https://openstory.dawnstudio.app/the-night-clerk)、[《調轉車頭》](https://openstory.dawnstudio.app/turn-the-chariot-round)、[《一英里外嘅蠟燭》](https://openstory.dawnstudio.app/a-candle-a-mile-away)、[《一條樹枝，一粒石仔》](https://openstory.dawnstudio.app/one-twig-one-stone)、[《再跳一下》](https://openstory.dawnstudio.app/one-more-hop)同[《傳落去》](https://openstory.dawnstudio.app/pass-it-on)（2027-01-01）。故事要守嘅規矩見首頁嘅[立派文件](https://openstory.dawnstudio.app/#brief)。下一步：第 7 個故事。
+狀態：七個故事已上線，[《夜更檔案員》](https://openstory.dawnstudio.app/the-night-clerk)、[《調轉車頭》](https://openstory.dawnstudio.app/turn-the-chariot-round)、[《一英里外嘅蠟燭》](https://openstory.dawnstudio.app/a-candle-a-mile-away)、[《一條樹枝，一粒石仔》](https://openstory.dawnstudio.app/one-twig-one-stone)、[《再跳一下》](https://openstory.dawnstudio.app/one-more-hop)、[《傳落去》](https://openstory.dawnstudio.app/pass-it-on)同[《同一隻船》](https://openstory.dawnstudio.app/the-same-boat)（2027-01-01）。故事要守嘅規矩見首頁嘅[立派文件](https://openstory.dawnstudio.app/#brief)。下一步：第 8 個故事。
 
 測試：`npm test`。改完 `dawn-chrome.json` 要行 `node scripts/dawn-chrome.mjs sync`。
