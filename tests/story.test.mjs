@@ -30,6 +30,8 @@ const STORIES = [
     says: [/its results are averages/, /Neither experiment tested what June does/, /too small to be sure of/, /they could still have been chance/, /found no difference in the midterm exam/, /It is not a promise/, /we have read only its summary/] },
   { slug: 'four-not-three', label: /True story[\s\S]*史實/, refrain: [[/>One, two, three\. And one more\.</g, 3], [/>一個，兩個，三個。仲有一個。</g, 3]],
     says: [/it seemed to me often that we were four, not three/, /Shackleton does not say that he counted/, /The fourth shadow in the picture is ours too/, /no doubt that Providence guided us/, /it cannot tell us what, if anything, was there/, /Three of its men died/, /We have read only its summary/] },
+  { slug: 'the-seabird', label: /Legend[\s\S]*傳說/, refrain: [[/>“Only the best for my guest\.”</g, 3], [/>「貴客到，梗係要最好。」</g, 3]],
+    says: [/We cannot check that it happened/, /the book does not say that it died/, /The books give the lord no words at all/, /Neither book mentions the other one/, /The wish at the very end is only a wish/, /that does not show that he ever did/, /no source that settles which bird/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -174,6 +176,21 @@ test('four-not-three: the hours, the days and the men add up, and the picture ha
   const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
   assert.deepEqual([scene.match(/<use href="#man"/g).length, scene.match(/<use href="#shade"/g).length], [3, 4]);
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.fourth\{/);
+});
+
+test('the-seabird: the years add up, and the picture shows the feast the story tells of, untouched', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'the-seabird');
+  const n = text(notes);
+  const [, died] = /records his death in the year we call (\d+) BC/.exec(n);
+  // Zuozhuan: he died in year 10 of Duke Wen, whose year 1 is 626 BC
+  assert.equal(626 - (10 - 1), +died);
+  const [, born, after] = /born around (\d+) BC, about (\d+) years after the minister died/.exec(n);
+  assert.equal(Math.round((died - born) / 10) * 10, +after);
+  assert.ok(n.includes(`公元前 ${died} 年過身`) && n.includes(`公元前 ${born} 年左右出世，即係嗰位大臣死後大約 ${after} 年`));
+  for (const s of ['an ox killed, and a sheep, and a pig', 'On the third day, the bird was dead', 'it stayed for three days', '一隻牛、一隻羊、一隻豬', '第三日，隻鳥死咗', '一停就三日']) assert.ok(text(tale).includes(s), s);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.deepEqual(['href="#dish"', 'id="cup"', 'id="bird"'].map((k) => scene.split(k).length - 1), [3, 1, 1], 'a dish for each animal, one cup, one bird');
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.bell\{/);
 });
 
 test('every story has its own Chinese page title, so none is left over from the page it was copied from', () => {
