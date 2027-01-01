@@ -36,6 +36,8 @@ const STORIES = [
     says: [/The shop is made up\. The rule is real/, /Nobody swaps apples on Uniswap/, /every trade pays a fee of 0\.3%, so the answer does not stay quite the same/, /real barrels have owners/, /the owners can carry the barrels away/, /A story is not financial advice/, /The rule cannot tell you/, /gave the credit to Martin Köppelmann/, /not the proofs/] },
   { slug: 'the-empty-column', label: /Retelling[\s\S]*改編/, refrain: [[/>“Write what is there\. Not one word more\.”</g, 3], [/>「有嘅就寫。一個字都唔好加。」</g, 3]],
     says: [/Dora is made up\. The page is real/, /Nobody knows who wrote this page/, /And the reason is ours/, /it does not say “I don’t know”/, /Another would accept both/, /There are three more in the Old Testament/, /Whether Mark meant to stop there/, /is a question of faith\. This page does not try to answer it/, /not the whole book/] },
+  { slug: 'not-who-but-how-many', label: /True story[\s\S]*史實/, refrain: [[/>Nobody could say who\. But they could say how many\.</g, 3], [/>冇人講得出係邊個。但係講得出有幾多個。</g, 3]],
+    says: [/No people, no events and no speeches/, /We have not seen the letter Webster sent/, /not every widow in our numbers was paid/, /It cannot tell you about yourself/, /The title page of 1748 names neither of them/, /we have not found a source from the time for it/, /We have not seen the magazine itself/, /not every page/, /A story is not insurance advice/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -233,6 +235,37 @@ test('the-empty-column: the picture has as many lines as the real page, the thir
   assert.ok(n.includes('in the 4th century') && made > 300 && made < 400, String(made));
   for (const s of ['Three narrow columns to a page', 'the end of the second column. The third was still empty', 'nearly seventeen hundred years old', '一版三欄', '第二欄到此為止。第三欄仲係空嘅', '差唔多一千七百年']) assert.ok(t.includes(s), s);
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.flame\{/);
+});
+
+test('not-who-but-how-many: the sums in the story are the sums in the books, and the picture shows the thirty they expected', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'not-who-but-how-many');
+  const [n, t] = [text(notes), text(tale)];
+  const nums = (re, s = n) => re.exec(s).slice(1).map((x) => +x.replace(/,/g, ''));
+  // the first lists: 18 + 5 + 4 = 27 of 897, and the same rate among 962 people
+  const [ministers, died, widow, children, neither] = nums(/Of (\d+) ministers, (\d+) died in an average year: (\d+) left a widow, (\d+) left children but no widow, and (\d+) left neither/);
+  assert.equal(widow + children + neither, died);
+  const [people, rate] = nums(/there were (\d+) people\. At the same rate, about (\d+) of them/);
+  assert.equal(Math.round((people * died) / ministers), rate);
+  const [thirty, w, c, x] = nums(/They took (\d+): (\d+) leaving a widow, (\d+) leaving only children, and (\d+) leaving neither/);
+  assert.equal(w + c + x, thirty);
+  assert.ok(rate < thirty && thirty < 31, 'between the two lists');
+  // 1744 to 1765, against what happened
+  const [from, to, all, real] = nums(/From (\d+) to (\d+) they expected (\d+) deaths, and there were (\d+)/);
+  const [ew, rw, ec, rc, ex, rx] = nums(/Widows: (\d+) expected, (\d+) left\. Children only: (\d+) and (\d+)\. Neither: (\d+) and (\d+)/);
+  assert.deepEqual([thirty, w, c, x].map((k) => k * (to - from)), [all, ew, ec, ex]);
+  assert.deepEqual(nums(/last three counts add up to (\d+), not (\d+)/), [rw + rc + rx, real]);
+  assert.ok(all - real === 15 && n.includes('fifteen out, in more than six hundred') && all - real < Math.sqrt(all), 'no bigger than luck alone could make');
+  assert.ok(n.includes(`1744 至 1765 年，佢哋預計 ${all} 人過身，結果係 ${real} 人。留低太太：預計 ${ew}，結果 ${rw}。只留低仔女：${ec} 同 ${rc}。兩樣都冇：${ex} 同 ${rx}`));
+  // the 1759 table, in pounds: calculated and real stock for 1758
+  const [due, held, gap] = nums(/For 1758 it says £([\d,]+) and £([\d,]+)\. The book calls the gap, about £(\d+)/);
+  const exact = (47401 + 12 / 20 + (11 + 9 / 12) / 240) - (47313 + 19 / 20 + (9 + 8 / 12) / 240);
+  assert.deepEqual([due, held, gap], [47401, 47313, Math.floor(exact)]);
+  for (const s of ['twenty-seven ministers died. Eighteen left a widow. Five left children, and no mother. Four left no wife', 'Thirty a year', 'twenty-fifth of March, 1744', 'six hundred and thirty would die. It was six hundred and fifteen', 'four hundred and twenty new widows. There were four hundred and eleven', 'After twenty-one years',
+    '二十七個牧師過身。十八個留低太太。五個留低仔女，但係冇咗媽媽。四個冇太太', '每年三十個', '六百三十個人過身。結果係六百一十五個', '四百二十個寡婦。結果係四百一十一個', '過咗二十一年']) assert.ok(t.includes(s), s);
+  assert.equal(nums(/roll a die (\d+) times/)[0] / 6, nums(/One throw in six is (\d+)/)[0]);
+  const houses = /<g id="houses">[\s\S]*?<\/g>/.exec(whole)[0];
+  assert.deepEqual(['lamp', 'small', 'none'].map((k) => houses.split(`href="#${k}"`).length - 1), [w, c, x], 'a house for each death they expected in a year');
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.lit\{/);
 });
 
 test('every story has its own Chinese page title, so none is left over from the page it was copied from', () => {
