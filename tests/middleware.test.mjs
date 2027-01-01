@@ -54,7 +54,7 @@ test('alternative spellings Pages redirects are passed through', async () => {
 test('every tracked file that is not allowlisted answers 404', async () => {
   const mod = await load();
   const files = execFileSync('git', ['-C', root, 'ls-files', '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
-  const site = new Set(['index.html', '404.html', ...ROUTES.exclude.map((p) => p.slice(1))]);
+  const site = new Set(['index.html', ...ROUTES.exclude.flatMap((p) => [p.slice(1), `${p.slice(1)}.html`])]) // Pages serves x.html at /x;
   const hidden = files.filter((f) => !site.has(f));
   assert.ok(hidden.includes('README.md') && hidden.includes('functions/_middleware.js'), 'the list is not vacuous');
   for (const f of hidden) {
