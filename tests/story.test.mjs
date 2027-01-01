@@ -22,6 +22,8 @@ const STORIES = [
     says: [/The bird is a legend/, /It no longer does\. It now belongs to another river system/, /The bird and the river meet only in our story/, /is not the goddess Nüwa/] },
   { slug: 'one-more-hop', label: /Fiction[\s\S]*小說/, refrain: [[/>“I don’t know yet,” said Oona\. “One more hop\.”/g, 3], [/>「仲未知。」烏娜話。「再跳一下。」/g, 3]],
     says: [/There is no Oona, no queen and no frog/, /it crossed the fence at hop 53/, /a close cousin of this rule/, /nobody has found the exact number/] },
+  { slug: 'pass-it-on', label: /True story[\s\S]*史實/, refrain: [[/>Pass it on\. A little weaker\.</g, 3], [/>傳落去。再弱啲。</g, 3]],
+    says: [/fell ill on 30 March/, /in effect volunteered by the state/, /that this was the first mumps vaccine/, /one of the first to have it, not the very first/, /A story is not medical advice/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -115,6 +117,15 @@ test('one-more-hop: the numbers the page states come out of the rule z² + c', (
   for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (Math.sign(sixth(m)) === Math.sign(sixth(lo))) lo = m; else hi = m; }
   const ratio = 1.25 / (-1.75 - lo);
   assert.ok(ratio > 45 && ratio < 60, `${ratio} times smaller`);
+});
+
+test('pass-it-on: the story, its notes and its picture agree on the numbers in the 1966 paper', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'pass-it-on');
+  const [, sick, of, vaccinated, outOf, stated] = /It reached (\d+) of the (\d+) without the vaccine, and (\d+) of the (\d+) with it\. The paper calls that (\d+)% protection/.exec(text(notes));
+  assert.deepEqual([sick, of, vaccinated, outOf].map(Number), [61, 100, 2, 100]);
+  assert.equal(Math.round(100 * (1 - (vaccinated / outOf) / (sick / of))), +stated);
+  for (const s of ['hundred without the vaccine, sixty-one', 'hundred with it, two did', 'After twelve times', 'Seventeen times.', '六十一個中招', '傳咗十二次', '十七次。']) assert.ok(text(tale).includes(s), s);
+  assert.equal(whole.match(/<g class="germ"/g).length, 17, 'the picture shows one egg for each passage');
 });
 
 test('the brief on the home page defines all four labels', () => {
