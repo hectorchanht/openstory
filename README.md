@@ -6,6 +6,6 @@ Dawn Studio 創始項目：將 Dawn 已經寫成白話嘅知識，變成值得�
 
 網站：https://openstory.dawnstudio.app/
 
-狀態：第 1 個故事已上線，[《夜更檔案員》](https://openstory.dawnstudio.app/the-night-clerk)（2026-12-31）。故事要守嘅規矩見首頁嘅[立派文件](https://openstory.dawnstudio.app/#brief)。下一步：第 2 個故事。
+狀態：兩個故事已上線，[《夜更檔案員》](https://openstory.dawnstudio.app/the-night-clerk)同[《調轉車頭》](https://openstory.dawnstudio.app/turn-the-chariot-round)（2026-12-31）。故事要守嘅規矩見首頁嘅[立派文件](https://openstory.dawnstudio.app/#brief)。下一步：第 3 個故事。
 
 測試：`npm test`。改完 `dawn-chrome.json` 要行 `node scripts/dawn-chrome.mjs sync`。

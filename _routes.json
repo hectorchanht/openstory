@@ -6,13 +6,17 @@
   "exclude": [
     "/",
     "/404",
+    "/analytics.js",
     "/dawn-chrome.json",
     "/favicon.svg",
     "/lang.js",
     "/og-the-night-clerk.png",
+    "/og-turn-the-chariot-round.png",
     "/og.png",
     "/robots.txt",
     "/sitemap.xml",
-    "/the-night-clerk"
+    "/story.css",
+    "/the-night-clerk",
+    "/turn-the-chariot-round"
   ]
 }

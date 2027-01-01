@@ -1,0 +1,26 @@
+/* Page CSS every story shares. What one story alone needs (its picture) stays in that page. */
+:root{--bg:#0d0d12;--surface:#17171f;--text:#f5f3ee;--muted:#b9b4a8;--border:#2c2c38;--ink-gold:#ffd166;--serif:Georgia,"Times New Roman","Noto Serif TC","Songti TC",serif}
+[data-theme="light"]{--bg:#f6f1e6;--surface:#efe8da;--text:#120f0b;--muted:#5f574a;--border:#ddd3c1;--ink-gold:#806100}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.65;overflow-x:hidden}
+::selection{background:var(--ink-gold);color:var(--bg)}
+html[lang="en"] body [lang="zh-Hant"],html[lang="zh-Hant"] body [lang="en"]{display:none}
+a{color:var(--ink-gold);text-underline-offset:3px}:focus-visible{outline:2px solid currentColor;outline-offset:3px;border-radius:4px}
+.lang-switch{display:flex;gap:6px;flex:none}.lang-switch button{min-height:44px;background:var(--surface);color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}.lang-switch button[aria-pressed="true"]{color:var(--text);border-color:var(--ink-gold)}
+.btn-theme{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;padding:0;border:1px solid var(--border);border-radius:50%;background:var(--surface);color:inherit;cursor:pointer}.btn-theme svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.btn-theme .moon,[data-theme="light"] .btn-theme .sun{display:none}[data-theme="light"] .btn-theme .moon{display:block}
+main{max-width:680px;margin:0 auto;padding:0 20px}
+.scene{display:block;width:100%;max-width:1000px;height:auto;margin:0 auto;background:#14131f}
+h1,h2{font-family:var(--serif);text-wrap:balance;line-height:1.15}
+h1{font-size:clamp(2.5rem,11vw,4.2rem);line-height:1.04;letter-spacing:-.02em;margin:36px 0 14px}
+h2{font-size:clamp(1.5rem,5.5vw,1.95rem);margin:72px 0 14px}
+p{margin:0 0 14px}.muted{color:var(--muted)}
+.label{display:inline-block;border:1px dashed var(--ink-gold);border-radius:999px;padding:4px 14px;margin:0 0 14px;font-size:14px;font-weight:700;color:var(--ink-gold)}
+.story{margin-top:44px;font-family:var(--serif);font-size:clamp(1.16rem,4.4vw,1.32rem);line-height:1.75}.story p{margin:0 0 1.15em}
+.story .refrain{margin:1.7em 0;font-size:1.28em;line-height:1.4;font-weight:700;color:var(--ink-gold);text-wrap:balance}
+.story [lang="zh-Hant"] em{font-style:normal;color:var(--muted)}
+.story hr{width:72px;height:0;border:0;border-top:2px solid var(--border);margin:2.6em 0}
+.carry{font-family:var(--serif);font-size:1.25rem;line-height:1.55}
+dl{margin:0}dl>div{padding:18px 0;border-top:1px solid var(--border)}dt{font-weight:700;margin-bottom:4px}dd{margin:0;color:var(--muted)}
+details{border-top:1px solid var(--border)}summary{cursor:pointer;padding:14px 0;min-height:44px;font-weight:600}details p{color:var(--muted)}
+@media (min-width:640px){dl>div{display:grid;grid-template-columns:12rem 1fr;gap:24px}}
+.next{margin-top:56px;padding-top:22px;border-top:1px solid var(--border)}.next a{display:inline-block;padding-block:10px;font-family:var(--serif);font-size:1.25rem;font-weight:700}

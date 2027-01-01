@@ -6,6 +6,6 @@ Dawn Studio founding project: knowledge Dawn has already put into plain language
 
 Live: https://openstory.dawnstudio.app/
 
-Status: story № 1 is live, [The Night Clerk](https://openstory.dawnstudio.app/the-night-clerk) (2026-12-31). The rules every story keeps are in the [founding brief](https://openstory.dawnstudio.app/#brief) on the home page. Next: story № 2.
+Status: two stories are live, [The Night Clerk](https://openstory.dawnstudio.app/the-night-clerk) and [Turn the Chariot Round](https://openstory.dawnstudio.app/turn-the-chariot-round) (2026-12-31). The rules every story keeps are in the [founding brief](https://openstory.dawnstudio.app/#brief) on the home page. Next: story № 3.
 
 Tests: `npm test`. After editing `dawn-chrome.json`, run `node scripts/dawn-chrome.mjs sync`.

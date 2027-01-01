@@ -13,7 +13,7 @@ const scripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m
 const DAY = 86400000;
 
 /** Load the page's scripts. `events` = every analytics event that left the page. */
-function open({ store = {}, dnt = null, beacon = true, storageBlocked = false } = {}) {
+function open({ store = {}, dnt = null, beacon = true, storageBlocked = false, code = scripts } = {}) {
   const on = { window: {}, document: {} };
   const listen = (bag) => (type, fn) => (bag[type] ||= []).push(fn);
   const sent = [], timers = [];
@@ -46,7 +46,7 @@ function open({ store = {}, dnt = null, beacon = true, storageBlocked = false } 
   });
   Object.defineProperty(context, 'DA', { get: () => window.DA });
   window.OpenStoryLang = context.OpenStoryLang = { start() {} }; // lang.js has its own tests (story.test.mjs)
-  for (const s of scripts) vm.runInContext(s, context);
+  for (const s of code) vm.runInContext(s, context);
   const fire = (target, type, ev) => (on[target][type] || []).forEach((fn) => fn(ev));
   return {
     DA: window.DA, store, sent, timers, document, fire,
@@ -98,6 +98,17 @@ test('first visit: session_start then pageview, sent on the 5 s flush', () => {
   assert.equal(e.properties.is_returning, false);
   p.tick();
   assert.equal(p.sent.length, 1, 'an empty queue sends nothing');
+});
+
+test('the stories\' shared analytics.js sends a first visit and nothing under Do Not Track', () => {
+  const code = [fs.readFileSync(path.join(root, 'analytics.js'), 'utf8')];
+  const p = open({ code });
+  p.tick();
+  assert.deepEqual(p.names(), ['session_start', 'pageview']);
+  assert.ok(p.events.every((e) => e.properties.game === 'openstory' && e.properties.$ip === '0.0.0.0'));
+  const off = open({ code, dnt: '1' });
+  off.tick();
+  assert.equal(off.sent.length, 0);
 });
 
 test('return visit keeps the anonymous id and reports whole days away', () => {
