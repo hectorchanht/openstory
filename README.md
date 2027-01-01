@@ -1,5 +1,11 @@
-# openstory
+# OpenStory
 
 **[繁體中文](README.md) | [English](README.en.md)**
 
-Dawn Studio 創始項目：landing page 已初始化，線上版：https://openstory.dawnstudio.app/
+Dawn Studio 創始項目：將 Dawn 已經寫成白話嘅知識，變成值得講返俾人聽嘅故事。
+
+網站：https://openstory.dawnstudio.app/
+
+狀態：第 1 個故事已上線，[《夜更檔案員》](https://openstory.dawnstudio.app/the-night-clerk)（2026-12-31）。故事要守嘅規矩見首頁嘅[立派文件](https://openstory.dawnstudio.app/#brief)。下一步：第 2 個故事。
+
+測試：`npm test`。改完 `dawn-chrome.json` 要行 `node scripts/dawn-chrome.mjs sync`。

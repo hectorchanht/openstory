@@ -7,3 +7,6 @@ Severity: high. Source: `.planning/audits/drift-2026-12-29.md` D1, checked at `f
 
 ## Do
 Change the tagline in `dawn-chrome.json` (for example "Anonymous analytics, no cookies"), run `node scripts/dawn-chrome.mjs sync`, remove the `todo` flag at `tests/page.test.mjs:203`.
+
+## Done 2026-12-31
+Fixed with story № 1: see the non-todo tests in `tests/page.test.mjs`.

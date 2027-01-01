@@ -7,3 +7,6 @@ Severity: medium. Source: `.planning/audits/drift-2026-12-29.md` D4, checked at 
 
 ## Do
 Set `document.documentElement.lang` in the toggle (`zh-Hant-HK` / `en`), then remove the `todo` flag at `tests/page.test.mjs:197`.
+
+## Done 2026-12-31
+Fixed with story № 1: see the non-todo tests in `tests/page.test.mjs`.

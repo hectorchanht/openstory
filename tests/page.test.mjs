@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
+import { langDom } from './lang-dom.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const page = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -13,9 +14,8 @@ const DAY = 86400000;
 
 /** Load the page's scripts. `events` = every analytics event that left the page. */
 function open({ store = {}, dnt = null, beacon = true, storageBlocked = false } = {}) {
-  const on = { window: {}, document: {}, button: {} };
+  const on = { window: {}, document: {} };
   const listen = (bag) => (type, fn) => (bag[type] ||= []).push(fn);
-  const classes = new Set(page.match(/<body class="([^"]*)"/)[1].split(/\s+/));
   const sent = [], timers = [];
   const post = (via, url, payload) => sent.push({ via, url, ...JSON.parse(payload) });
   const blocked = () => { throw new Error('SecurityError'); };
@@ -32,11 +32,7 @@ function open({ store = {}, dnt = null, beacon = true, storageBlocked = false } 
   const document = {
     visibilityState: 'visible',
     documentElement: { lang: page.match(/<html\b[^>]*\blang="([^"]*)"/)[1] },
-    body: { classList: { toggle: (c) => (classes.delete(c) ? false : !!classes.add(c)) } },
-    getElementById: (id) => {
-      assert.ok(page.includes(`id="${id}"`), `#${id} exists in the page`);
-      return { addEventListener: listen(on.button) };
-    },
+    querySelectorAll: () => [],
     addEventListener: listen(on.document),
   };
   const context = vm.createContext({
@@ -49,10 +45,11 @@ function open({ store = {}, dnt = null, beacon = true, storageBlocked = false } 
     clearInterval: (id) => { timers[id - 1].live = false; },
   });
   Object.defineProperty(context, 'DA', { get: () => window.DA });
+  window.OpenStoryLang = context.OpenStoryLang = { start() {} }; // lang.js has its own tests (story.test.mjs)
   for (const s of scripts) vm.runInContext(s, context);
   const fire = (target, type, ev) => (on[target][type] || []).forEach((fn) => fn(ev));
   return {
-    DA: window.DA, store, sent, timers, classes, document, fire,
+    DA: window.DA, store, sent, timers, document, fire,
     get events() { return sent.flatMap((s) => s.batch); },
     names() { return this.events.map((e) => e.event); },
     tick() { timers.filter((t) => t.live).forEach((t) => t.fn()); },
@@ -68,13 +65,14 @@ const el = ({ cta = null, href = null, parentNode = null } = {}) => ({
 
 test('the page has the scripts under test', () => assert.equal(scripts.length, 2));
 
-test('language toggle swaps English and Chinese and back', () => {
-  const p = open();
-  assert.deepEqual([...p.classes], ['en']);
-  p.fire('button', 'click');
-  assert.deepEqual([...p.classes], ['zh']);
-  p.fire('button', 'click');
-  assert.deepEqual([...p.classes], ['en']);
+test('the 繁中 button changes <html lang>, which is what shows one language and hides the other', () => {
+  const p = langDom({ page });
+  assert.equal(p.document.documentElement.lang, 'en');
+  p.press('zh');
+  assert.equal(p.document.documentElement.lang, 'zh-Hant');
+  p.press('en');
+  assert.equal(p.document.documentElement.lang, 'en');
+  assert.match(page, /html\[lang="en"\] \[data-zh\],html\[lang="zh-Hant"\] \[data-en\]\{display:none\}/);
 });
 
 test('every section that has English copy has Chinese copy', () => {
@@ -165,8 +163,9 @@ for (const [why, beacon] of [['refused', false], ['missing', null]]) {
 
 test('blocked localStorage does not break the page', () => {
   const p = open({ storageBlocked: true });
-  p.fire('button', 'click');
-  assert.deepEqual([...p.classes], ['zh']);
+  const l = langDom({ page, blocked: true });
+  l.press('zh');
+  assert.equal(l.document.documentElement.lang, 'zh-Hant');
   p.tick();
   assert.deepEqual(p.names(), ['session_start', 'pageview']);
 });
@@ -194,13 +193,7 @@ test('BUG: leaving the page sends the queued events and one session_end', { todo
   assert.equal(p.events[2].properties.duration_bucket, '<60');
 });
 
-test('BUG: the toggle updates <html lang>', { todo: 'lang stays "en" while the page shows Chinese' }, () => {
-  const p = open();
-  p.fire('button', 'click');
-  assert.match(p.document.documentElement.lang, /^zh/);
-});
-
-test('BUG: the footer does not claim "No trackers" while analytics runs', { todo: 'copy contradicts the PostHog client' }, () => {
+test('the footer does not claim "No trackers" while analytics runs', () => {
   assert.ok(!(/No trackers|零追蹤器/.test(page) && /posthog\.com/.test(page)));
 });
 

@@ -8,8 +8,11 @@
     "/404",
     "/dawn-chrome.json",
     "/favicon.svg",
+    "/lang.js",
+    "/og-the-night-clerk.png",
     "/og.png",
     "/robots.txt",
-    "/sitemap.xml"
+    "/sitemap.xml",
+    "/the-night-clerk"
   ]
 }
