@@ -10,6 +10,7 @@ self.DAWN_OFFLINE = [
   "/one-twig-one-stone",
   "/pass-it-on",
   "/story.css",
+  "/the-empty-column",
   "/the-glass-case",
   "/the-last-apple",
   "/the-night-clerk",

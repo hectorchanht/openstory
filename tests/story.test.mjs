@@ -34,6 +34,8 @@ const STORIES = [
     says: [/We cannot check that it happened/, /the book does not say that it died/, /The books give the lord no words at all/, /Neither book mentions the other one/, /The wish at the very end is only a wish/, /that does not show that he ever did/, /no source that settles which bird/] },
   { slug: 'the-last-apple', label: /Fiction[\s\S]*小說/, refrain: [[/>“Multiply the two\. Keep it the same\.”</g, 3], [/>「兩邊相乘，答案不變。」</g, 3]],
     says: [/The shop is made up\. The rule is real/, /Nobody swaps apples on Uniswap/, /every trade pays a fee of 0\.3%, so the answer does not stay quite the same/, /real barrels have owners/, /the owners can carry the barrels away/, /A story is not financial advice/, /The rule cannot tell you/, /gave the credit to Martin Köppelmann/, /not the proofs/] },
+  { slug: 'the-empty-column', label: /Retelling[\s\S]*改編/, refrain: [[/>“Write what is there\. Not one word more\.”</g, 3], [/>「有嘅就寫。一個字都唔好加。」</g, 3]],
+    says: [/Dora is made up\. The page is real/, /Nobody knows who wrote this page/, /And the reason is ours/, /it does not say “I don’t know”/, /Another would accept both/, /There are three more in the Old Testament/, /Whether Mark meant to stop there/, /is a question of faith\. This page does not try to answer it/, /not the whole book/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -218,6 +220,21 @@ test('the-last-apple: every price comes out of the rule on the wall, and the pic
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.ship\{/);
 });
 
+test('the-empty-column: the picture has as many lines as the real page, the third column is empty, and the age fits the century', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'the-empty-column');
+  const [n, t] = [text(notes), text(tale)];
+  const [, first, second] = /The first column has (\d+) lines\. The second stops at line (\d+)/.exec(n);
+  assert.ok(n.includes(`第一欄有 ${first} 行。第二欄寫到第 ${second} 行就停`));
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  const lines = (id) => (new RegExp(`<path id="${id}" d="([^"]+)"`).exec(scene)[1].match(/M[\d.]+ [\d.]+h/g) ?? []).length;
+  assert.deepEqual([lines('col1'), lines('col2'), lines('col3')], [+first, +second, 0], 'counted on page 1303 of Vat. gr. 1209');
+  // 4th century: 301 to 400. "Nearly seventeen hundred years" has to fall inside it.
+  const made = +/checked the story against these on 1 January (\d+)/.exec(n)[1] - 1700;
+  assert.ok(n.includes('in the 4th century') && made > 300 && made < 400, String(made));
+  for (const s of ['Three narrow columns to a page', 'the end of the second column. The third was still empty', 'nearly seventeen hundred years old', '一版三欄', '第二欄到此為止。第三欄仲係空嘅', '差唔多一千七百年']) assert.ok(t.includes(s), s);
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.flame\{/);
+});
+
 test('every story has its own Chinese page title, so none is left over from the page it was copied from', () => {
   const titles = STORIES.map((s) => {
     const title = /document\.title=l==="zh"\?"([^"]+)"/.exec(s.page)[1];
@@ -242,7 +259,9 @@ test('home lists every story with its label, newest first, the stories link in o
   assert.equal(/<a class="read" href="\/([^"]+)"/.exec(home)[1], listed[0], 'the button opens the newest story');
   const next = (slug) => /<p class="next">[\s\S]*?<a href="\/([^"]+)"/.exec(STORIES.find((s) => s.slug === slug).main)[1];
   const seen = []; // following "Another story" from any page reaches all of them
-  for (let at = STORIES[0].slug; !seen.includes(at); at = next(at)) seen.push(at);
+  let at = STORIES[0].slug;
+  for (; !seen.includes(at); at = next(at)) seen.push(at);
+  assert.equal(at, STORIES[0].slug, 'the newest story leads back to the first, so the ring is closed');
   assert.deepEqual([...seen].sort(), STORIES.map((s) => s.slug).sort());
   assert.ok(text(home).includes(`Story № ${STORIES.length} is out`) && text(home).includes(`第 ${STORIES.length} 個故事已經出咗`));
   assert.ok(text(home).includes(`Next: story № ${STORIES.length + 1}`));
