@@ -50,6 +50,8 @@ const STORIES = [
     says: [/In Herodotus nobody goes back to the hut, and nobody suspects the goats/, /Herodotus has the goats brought to the children, and says no more about them/, /It could not show what the king wanted/, /It was also cruel/, /Nobody can show that it did/, /It may have been a sound that babies make by themselves/, /Never keep words from a baby/, /Nobody had kept them apart/, /Farrar himself liked the story, and thought that it was true/, /We read those two chapters, not the whole book/, /we do not know of one that can/] },
   { slug: 'what-the-hand-knows', label: /Retelling[\s\S]*改編/, refrain: [[/>“Not too slow\.<br>Not too fast\.”</g, 3], [/>「唔好太慢。<br>唔好太快。」</g, 3]],
     says: [/The old tale mentions a son, and gives him no name and no words/, /His last question, here, is a flat statement/, /Everything after the line in the middle is ours/, /Nobody can show that it did/, /scholars doubt that he wrote this chapter himself/, /Neither book tells us/, /So the wheelmaker was not right about everything/, /two studies cannot settle it/, /not the whole books/, /We read only its summary/] },
+  { slug: 'seven-in-ten', label: /Fiction[\s\S]*小說/, refrain: [[/>“How sure\?<br>Write it down\.”</g, 3], [/>「有幾肯定？<br>寫低佢。」</g, 3]],
+    says: [/The village is made up, and the sum is real/i, /Bram is not one of them/, /Pia goes a little too far/, /by luck alone/, /Ten evenings are too few to say/, /So the number alone is not enough/, /We have read only its summary/, /We worked out the scores and the chances ourselves/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -466,4 +468,33 @@ test('what-the-hand-knows: the reign and the letters add up, and the picture has
   assert.deepEqual(['id="last"', 'class="hand"'].map((k) => scene.split(k).length - 1), [1, 2], 'the last spoke, and two hands held up');
   assert.ok(n.includes('places for thirty spokes') && n.includes('Twenty-nine are in') && n.includes('三十條輻') && n.includes('二十九條'));
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.tassel\{/);
+});
+
+test('seven-in-ten: the scores and the chances come out of the ten evenings, and the picture has seven drops and three suns', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'seven-in-ten');
+  const [n, t] = [text(notes), text(tale)];
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  const came = [.../<g id="marks"[\s\S]*?<\/g>/.exec(scene)[0].matchAll(/href="#(drop|sun)"/g)].map((m) => +(m[1] === 'drop'));
+  const wet = came.reduce((a, b) => a + b, 0);
+  assert.deepEqual([came.length, wet], [10, 7]);
+  assert.match(scene, />7\/10<\/text>/);
+  assert.ok(n.includes('seven drops and three suns') && n.includes('七滴雨，三個太陽'));
+  // Brier 1950, formula 2, with two classes: rain and no rain
+  const brier = (said, did) => did.reduce((sum, e) => sum + (said - e) ** 2 + (1 - said - (1 - e)) ** 2, 0) / did.length;
+  const [pia, shout] = [brier(0.7, came), brier(1, came)].map((x) => x.toFixed(2));
+  assert.ok(pia < shout);
+  assert.ok(n.includes(`Pia’s ten evenings score ${pia}.`) && n.includes(`on all ten would score ${shout}, which is worse`) && n.includes(`係 ${pia} 分`) && n.includes(`係 ${shout} 分`));
+  assert.deepEqual([brier(1, [1]), brier(1, [0])], [0, 2], 'nought is perfect, 2 is the worst');
+  const mixed = [[0.7, 0], [0.9, 1], [0.8, 1], [0.4, 1], [0.2, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0.1, 0]];
+  assert.equal((mixed.reduce((sum, [said, e]) => sum + brier(said, [e]), 0) / 10).toFixed(2), '0.19', 'table 1 of the paper, so the formula is read right');
+  // by luck alone: exactly seven, and all ten
+  const seven = Math.round(100 * 120 * 0.7 ** 7 * 0.3 ** 3), ten = Math.round(100 * 0.7 ** 10);
+  assert.ok(n.includes(`only about ${seven} times in 100`) && n.includes(`about ${ten} times in 100`) && n.includes(`一百次大約得 ${seven} 次`) && n.includes(`大約 ${ten} 次`));
+  const [, fives, right, wrong] = /he gave (\d+) fives for two districts\. He counted (\d+) that came true\. The other (\d+) did not/.exec(n).map(Number);
+  assert.equal(fives - right, wrong);
+  assert.ok(n.includes(`${fives} 個 5`) && n.includes(`${right} 個講中，另外 ${wrong} 個冇中`));
+  // Bram was right 12 times in 20, and that is the number he writes in the end
+  assert.equal(12 / 20, 6 / 10);
+  for (const s of ['After twenty days', 'right twelve times', 'Rain, seven times', 'Three times she was wrong', 'six in ten', 'one of my four', '二十日', '十二次', '落雨，七次', '錯咗三次', '十次有六次', '嗰四次']) assert.ok(t.includes(s), s);
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.cloud\{/);
 });
