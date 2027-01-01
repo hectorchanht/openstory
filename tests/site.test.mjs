@@ -25,7 +25,7 @@ test('canonical, og:url, sitemap and robots name the same host', () => {
   const page = read('index.html');
   assert.equal(page.match(/<link rel="canonical" href="([^"]+)"/)[1], home);
   assert.equal(page.match(/<meta property="og:url" content="([^"]+)"/)[1], home);
-  assert.deepEqual([...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]), [home, `${home}the-night-clerk`, `${home}turn-the-chariot-round`, `${home}a-candle-a-mile-away`]);
+  assert.deepEqual([...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]), [home, `${home}the-night-clerk`, `${home}turn-the-chariot-round`, `${home}a-candle-a-mile-away`, `${home}one-twig-one-stone`]);
   assert.ok(read('robots.txt').includes(`Sitemap: ${home}sitemap.xml`));
 });
 

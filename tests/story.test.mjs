@@ -18,6 +18,8 @@ const STORIES = [
     says: [/not proven/, /happen to someone else: Vipassī/, /There is no chariot in it/] },
   { slug: 'a-candle-a-mile-away', label: /True story[\s\S]*史實/, refrain: [[/Make it dimmer\. Wait longer\./g, 3], [/整暗啲。等耐啲。/g, 3], [/there were the stripes/gi, 4]],
     says: [/2000 hours or about 3 months/, /A later review of his biography says about six weeks/, /No people, no events and nothing that anyone says/, /does not claim: that Taylor caught light one lump at a time/] },
+  { slug: 'one-twig-one-stone', label: /Legend[\s\S]*傳說/, refrain: [[/>One twig\. One stone\. And back again\./g, 3], [/>一條樹枝。一粒石仔。再飛返去。/g, 3]],
+    says: [/The bird is a legend/, /It no longer does\. It now belongs to another river system/, /The bird and the river meet only in our story/, /is not the goddess Nüwa/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
