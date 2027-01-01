@@ -26,6 +26,8 @@ const STORIES = [
     says: [/fell ill on 30 March/, /in effect volunteered by the state/, /that this was the first mumps vaccine/, /one of the first to have it, not the very first/, /A story is not medical advice/] },
   { slug: 'the-same-boat', label: /Fiction[\s\S]*小說/, refrain: [[/>One old plank out\. One new plank in\.</g, 3], [/>拆一塊舊。補一塊新。</g, 3]],
     says: [/The story is made up\. The puzzle is real/, /for a ship he went by the wood, so he would have taken Tam’s side/, /whole body is replaced every seven years\. It is not/, /nobody can show that the ship in Athens had ever belonged to Theseus/, /not the full papers/] },
+  { slug: 'the-glass-case', label: /Retelling[\s\S]*改編/, refrain: [[/>Eyes shut\. Five minutes\. What do you see\?</g, 3], [/>合埋眼。五分鐘。你見到乜？</g, 3]],
+    says: [/its results are averages/, /Neither experiment tested what June does/, /too small to be sure of/, /they could still have been chance/, /found no difference in the midterm exam/, /It is not a promise/, /we have read only its summary/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -139,6 +141,21 @@ test('the-same-boat: one plank each spring, and the ages, the notes and the pict
   for (const s of ['九歲嗰年春天', '三十塊板砌成', '三十八歲，拆走最後一塊', '三十塊舊板全部砌返埋']) assert.ok(text(tale).includes(s), s);
   const boats = whole.split('<g class="bob">').slice(1).map((b) => b.match(/<path class="plank"/g).length);
   assert.deepEqual(boats, [planks, planks], 'two boats in the picture, thirty planks each');
+});
+
+test('the-glass-case: the minutes add up, the story fits the experiment, and the desk in her head is the desk in the room', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'the-glass-case');
+  const N = { five: 5, seven: 7 };
+  const [, m1, m2, d1, d2, least, most] = /for ([a-z]+) to ([a-z]+) minutes a day, for ([a-z]+) to ([a-z]+) days\. That is between (\d+) and (\d+) minutes in all/.exec(text(notes));
+  assert.deepEqual([N[m1] * N[d1], N[m2] * N[d2]], [+least, +most]);
+  assert.ok(text(notes).includes(`每日五至七分鐘，做五至七日，即係前後一共 ${least} 至 ${most} 分鐘`));
+  // the experiment: a week before, five minutes or more, the call the night before, hopes one full grade lower, several points
+  for (const s of ['exam was a week away', 'The night before the exam, the telephone rang', 'a whole grade lower than the one she had hoped for a week ago', 'It was several points', '仲有一個禮拜', '考試前一晚，電話響', '低咗成級', '係高幾分']) assert.ok(text(tale).includes(s), s);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.equal(scene.match(/<use href="#desk"/g).length, 2, 'one drawing of the desk: in her head, and in the room');
+  const dream = /<g class="dream">[\s\S]*?<\/g><\/g>/.exec(scene)[0];
+  assert.ok(!dream.includes('#desk') && dream.includes('#ffd166'), 'only the glass case fades');
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.dream\{/);
 });
 
 test('the brief on the home page defines all four labels', () => {
