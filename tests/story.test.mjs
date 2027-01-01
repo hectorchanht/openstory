@@ -108,11 +108,13 @@ test('home links to every story, each story links to another, and ROADMAP does n
 });
 
 test('the stories share one stylesheet, one analytics file and the home page theme block', () => {
+  const lang = (h) => /<script src="https:\/\/dawnstudio\.app\/lib\/dawn-lang[^\n]*/.exec(h)[0];
   const theme = (h) => /<script data-dawn-theme=[\s\S]*?<\/script>/.exec(h)[0];
   for (const s of STORIES) {
     assert.ok(s.page.includes('<link rel="stylesheet" href="/story.css">') && s.page.includes('<script src="/analytics.js"></script>'), s.slug);
     assert.doesNotMatch(s.page, /phc_/, `${s.slug} has no pasted analytics copy`);
     assert.equal(theme(s.page), theme(home));
+    assert.equal(lang(s.page), lang(home), `${s.slug} loads the shared Dawn language script`);
   }
   assert.match(read('story.css'), /html\[lang="en"\] body \[lang="zh-Hant"\],html\[lang="zh-Hant"\] body \[lang="en"\]\{display:none\}/);
 });
