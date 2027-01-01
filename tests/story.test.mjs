@@ -42,6 +42,8 @@ const STORIES = [
     says: [/Nobody can show that it took place/, /its old man is a hundred, not eighty/, /Bai did not come to Hangzhou until 822/, /Everything after the line in the middle/, /no book says that the old man meant himself/, /we have not read all of them/, /Its life of him does not mention Bai/, /not the whole books/] },
   { slug: 'seven-bridges', label: /Retelling[\s\S]*改編/, refrain: [[/>“Seven bridges\. Each one once\.”</g, 3], [/>「七條橋。<br>每條行一次。」</g, 3], [/Six\. One left over\./g, 3], [/六條。差一條。/g, 3]],
     says: [/nobody claimed that it could/, /We do not know of anybody who spent a week trying/, /Nor do we know that a person in the city found the reason before he did/, /are not a map/, /Nobody has found a quick test that works for every map, and nobody has proved that there is none/, /by one count the walk can now be done, by another it still cannot/, /he did not prove that part in full/, /only Wikipedia’s summary , not his paper/] },
+  { slug: 'two-quilts-one-bed', label: /Fiction[\s\S]*小說/, refrain: [[/>“I won’t tell you,” said (?:Grandmother|Tilda)\. “But I will ask you\.”</g, 3], [/>(?:嫲嫲|蒂達)話：<br>「我唔會講你知。<br>但係我會問你。」</g, 3]],
+    says: [/In the Meno there is no cloth and no cutting/, /Socrates draws the line from corner to corner himself/, /He was a slave\. Meno owned him/, /A real seam eats a little cloth/, /he is not sure of everything he has said/, /almost half the people who had gone through every question could not then double a square of a different size/, /We cannot tell whether this lesson ever took place/, /not the whole book/, /We have read only its summary/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -327,6 +329,34 @@ test('seven-bridges: no walk crosses all seven, and the story, its notes and its
   assert.equal(scene.split('href="#lamp"').length - 1, 6, 'six lamps lit');
   assert.equal(scene.split('href="#out"').length - 1, 1, 'one lamp out');
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.walk\{/);
+});
+
+test('two-quilts-one-bed: the boxes, the fold and the pieces in the picture agree with the story and its notes', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'two-quilts-one-bed');
+  const [n, t] = [text(notes), text(tale)];
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  const [side, have] = [2, 2 * 2 * 2]; // a small quilt is two patches wide, and there are two of them
+  const fold = Math.hypot(side, side);
+  assert.ok(Math.abs(fold ** 2 - have) < 1e-9 && fold > 2 && fold < 3, 'the square on the fold uses every patch');
+  assert.ok(n.includes(`about ${fold.toFixed(2)} patches long`) && n.includes(`大約有 ${fold.toFixed(2)} 塊布`) && n.includes('The fold is twice that number') && fold === 2 * Math.SQRT2);
+  assert.ok(n.includes(`That makes ${(2 * side) ** 2} square feet, not ${have}`) && n.includes(`That makes ${3 ** 2}. Then he says`) && n.includes(`噉就係 ${(2 * side) ** 2} 平方呎，唔係 ${have}`) && n.includes('噉就係 9。'));
+  for (const s of ['four patches, two by two', '“Sixteen.”', '“Eight,”', 'They filled half', 'Nine boxes. Eight patches.', 'longer than two. It was shorter than three', 'Two quilts. Four halves. Four long edges', 'blue, red, blue, red',
+    '四塊布，兩塊乘兩塊', '「十六。」', '「八塊。」', '填滿一半', '九格。八塊布。', '長過兩格。短過三格', '兩張被。四個半張。四條長邊', '藍，紅，藍，紅']) assert.ok(t.includes(s), s);
+  // the chalk squares: as many boxes as the story counts, and eight shaded in each of the two wrong answers
+  const chalk = (id) => { const g = new RegExp(`<g id="${id}"[\\s\\S]*?</g>`).exec(scene)[0]; return [(g.match(/M0 \d+H/g).length - 1) ** 2, g.split('class="has"').length - 1]; };
+  assert.deepEqual(['four', 'three', 'two'].map(chalk), [[16, have], [9, have], [4, 0]]);
+  // the quilt: every drawn piece is half a small quilt, and the four of them, turned, fill the big square to its corners
+  const quilt = /<g id="quilt"[\s\S]*?<\/g>/.exec(scene)[0];
+  const turned = [...quilt.matchAll(/href="#(tilda|finn)" transform="rotate\((\d+)\)"/g)].map((m) => [m[1], +m[2]]);
+  assert.deepEqual(turned, [['tilda', 45], ['finn', 135], ['tilda', 225], ['finn', 315]]);
+  const edge = +/M-([\d.]+)-\1H\1V\1H-\1z/.exec(quilt)[1];
+  for (const id of ['tilda', 'finn']) {
+    const [whole1, halves] = [...new RegExp(`<g id="${id}">([\\s\\S]*?)</g>`).exec(scene)[1].matchAll(/ d="([^"]+)" fill="#/g)].map((m) => m[1]);
+    const patch = +/^M0 0H(\d+)V\1H0z$/.exec(whole1)[1];
+    assert.equal(halves, `M${patch} 0H${2 * patch}L${patch} ${patch}zM0 ${patch}H${patch}L0 ${2 * patch}z`, `${id}: two half patches`);
+    assert.ok(Math.abs(2 * patch * Math.SQRT1_2 - edge) < 0.1, 'the long edge of each piece is a side of the big square');
+  }
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.lamplight\{/);
 });
 
 test('every story has its own Chinese page title, so none is left over from the page it was copied from', () => {

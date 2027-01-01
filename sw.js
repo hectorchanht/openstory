@@ -25,6 +25,7 @@ self.DAWN_OFFLINE = [
   "/the-same-boat",
   "/the-seabird",
   "/turn-the-chariot-round",
+  "/two-quilts-one-bed",
   "https://dawnstudio.app/lib/dawn-lang/v1/dawn-lang.js",
   "https://dawnstudio.app/lib/dawn-offline/v1/dawn-offline.js"
 ];
