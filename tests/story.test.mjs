@@ -32,6 +32,8 @@ const STORIES = [
     says: [/it seemed to me often that we were four, not three/, /Shackleton does not say that he counted/, /The fourth shadow in the picture is ours too/, /no doubt that Providence guided us/, /it cannot tell us what, if anything, was there/, /Three of its men died/, /We have read only its summary/] },
   { slug: 'the-seabird', label: /Legend[\s\S]*傳說/, refrain: [[/>“Only the best for my guest\.”</g, 3], [/>「貴客到，梗係要最好。」</g, 3]],
     says: [/We cannot check that it happened/, /the book does not say that it died/, /The books give the lord no words at all/, /Neither book mentions the other one/, /The wish at the very end is only a wish/, /that does not show that he ever did/, /no source that settles which bird/] },
+  { slug: 'the-last-apple', label: /Fiction[\s\S]*小說/, refrain: [[/>“Multiply the two\. Keep it the same\.”</g, 3], [/>「兩邊相乘，答案不變。」</g, 3]],
+    says: [/The shop is made up\. The rule is real/, /Nobody swaps apples on Uniswap/, /every trade pays a fee of 0\.3%, so the answer does not stay quite the same/, /real barrels have owners/, /the owners can carry the barrels away/, /A story is not financial advice/, /The rule cannot tell you/, /gave the credit to Martin Köppelmann/, /not the proofs/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -191,6 +193,29 @@ test('the-seabird: the years add up, and the picture shows the feast the story t
   const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
   assert.deepEqual(['href="#dish"', 'id="cup"', 'id="bird"'].map((k) => scene.split(k).length - 1), [3, 1, 1], 'a dish for each animal, one cup, one bird');
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.bell\{/);
+});
+
+test('the-last-apple: every price comes out of the rule on the wall, and the picture shows the barrels the cook left', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'the-last-apple');
+  const [n, t] = [text(notes), text(tale)];
+  const k = 60 * 60;
+  const cost = (from, to) => k / to - k / from; // walnuts to pay for taking the apples down from one count to the other
+  const lots = [60, 50, 40, 30, 20].map((a) => cost(a, a - 10));
+  assert.deepEqual(lots, [12, 18, 30, 60, 180]);
+  assert.ok(n.includes(`cost ${lots.slice(0, 4).join(', ')} and ${lots[4]} walnuts, ${cost(60, 10)} in all`) && n.includes(`${lots.slice(0, 4).join('、')} 同 ${lots[4]} 粒合桃，一共 ${cost(60, 10)} 粒`));
+  assert.equal(lots.reduce((a, b) => a + b), 3 * 100, 'three sacks of a hundred, and then they are empty');
+  assert.ok(n.includes(`Nine of the last ten would cost ${cost(10, 1)}`) && n.includes(`攞九個，要 ${cost(10, 1)} 粒`));
+  assert.equal(cost(1, 0), Infinity, 'the last apple has no price');
+  for (const s of ['fifty needs seventy-two. He paid twelve walnuts', 'cost him eighteen', 'Ten more cost thirty. Ten more cost sixty', 'cost a hundred and eighty', 'Three thousand, two hundred and forty', '五十要配七十二。佢俾咗十二粒', '要十八粒', '三十粒。再攞十個，六十粒', '要一百八十粒', '三千二百四十粒']) assert.ok(t.includes(s), s);
+  // five boats, ten apples each, are paid the same five sums in reverse, and both barrels are back at sixty
+  for (const s of ['took home a hundred and eighty walnuts', 'got sixty. The next boat got thirty. The one after that got eighteen. The last boat got twelve', 'Sixty apples. Sixty walnuts.', '攞咗一百八十粒', '攞到六十粒。下一隻艇，三十粒。再下一隻，十八粒。最後嗰隻攞到十二粒', '六十個蘋果。六十粒合桃。']) assert.ok(t.includes(s), s);
+  // the two bowls: 6 × 6, take two, take two more
+  assert.deepEqual([36 / 4 - 6, 36 / 2 - 9], [3, 9]);
+  assert.ok(n.includes('(Three, and then nine.)') && n.includes('（三粒，跟住係九粒。）'));
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  const apples = scene.match(/<use href="#apple"/g).length, nuts = /<path id="nuts" d="([^"]+)"/.exec(scene)[1].match(/h0/g).length;
+  assert.deepEqual([apples, apples * nuts], [10, k], 'ten apples left, and as many walnuts as the rule asks for');
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.ship\{/);
 });
 
 test('every story has its own Chinese page title, so none is left over from the page it was copied from', () => {
