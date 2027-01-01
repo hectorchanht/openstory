@@ -20,6 +20,8 @@ const STORIES = [
     says: [/2000 hours or about 3 months/, /A later review of his biography says about six weeks/, /No people, no events and nothing that anyone says/, /does not claim: that Taylor caught light one lump at a time/] },
   { slug: 'one-twig-one-stone', label: /Legend[\s\S]*傳說/, refrain: [[/>One twig\. One stone\. And back again\./g, 3], [/>一條樹枝。一粒石仔。再飛返去。/g, 3]],
     says: [/The bird is a legend/, /It no longer does\. It now belongs to another river system/, /The bird and the river meet only in our story/, /is not the goddess Nüwa/] },
+  { slug: 'one-more-hop', label: /Fiction[\s\S]*小說/, refrain: [[/>“I don’t know yet,” said Oona\. “One more hop\.”/g, 3], [/>「仲未知。」烏娜話。「再跳一下。」/g, 3]],
+    says: [/There is no Oona, no queen and no frog/, /it crossed the fence at hop 53/, /a close cousin of this rule/, /nobody has found the exact number/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -94,6 +96,25 @@ test('the lamp keeps the rhythm the page states, and stays still under reduced m
   assert.match(text(main), /around 0\.015 times a second\. That is about once every 67 seconds/);
   assert.equal(Math.round(1 / 0.015), 67);
   assert.match(page, /@media \(prefers-reduced-motion:no-preference\)\{\.lamp\{animation:hush 67s/);
+});
+
+test('one-more-hop: the numbers the page states come out of the rule z² + c', () => {
+  // the hop at which the frog is first more than 2 from the well, or 0 if it is still inside after n hops
+  const leaves = (x, y, n = 2000) => { let a = 0, b = 0; for (let i = 1; i <= n; i++) { [a, b] = [a * a - b * b + x, 2 * a * b + y]; if (a * a + b * b > 4) return i; } return 0; };
+  const { main: hop, story: tale } = STORIES.find((s) => s.slug === 'one-more-hop');
+  const [, west, north, at] = /([\d.]+) to the west and ([\d.]+) to the north\. We ran the rule there, and it crossed the fence at hop (\d+)/.exec(text(hop));
+  assert.equal(leaves(-west, +north), +at);
+  assert.ok(text(tale).includes('at the fifty-third hop') && tale.includes('第五十三下') && at === '53');
+  assert.equal(leaves(3, 1), 1, 'far away: gone in one hop');
+  assert.equal(leaves(-0.1, 0.2), 0, 'close to the well: stays');
+  for (let x = -2; x <= 0.25; x += 0.001) assert.equal(leaves(x, 0), 0, `the line west stays at ${x}`);
+  assert.ok(leaves(-1.76, 0.003) === 0 && leaves(-1.76, 0.03) > 0 && leaves(-1.65, 0.003) > 0, 'the speck is there, and is small');
+  // size of the speck: from its notch to the centre of its head, against the same distance on the whole (0.25 to -1)
+  const sixth = (c) => { let z = 0; for (let i = 0; i < 6; i++) z = z * z + c; return z; };
+  let [lo, hi] = [-1.7735, -1.7722];
+  for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (Math.sign(sixth(m)) === Math.sign(sixth(lo))) lo = m; else hi = m; }
+  const ratio = 1.25 / (-1.75 - lo);
+  assert.ok(ratio > 45 && ratio < 60, `${ratio} times smaller`);
 });
 
 test('the brief on the home page defines all four labels', () => {
