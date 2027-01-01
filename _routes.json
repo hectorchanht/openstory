@@ -6,10 +6,12 @@
   "exclude": [
     "/",
     "/404",
+    "/a-candle-a-mile-away",
     "/analytics.js",
     "/dawn-chrome.json",
     "/favicon.svg",
     "/lang.js",
+    "/og-a-candle-a-mile-away.png",
     "/og-the-night-clerk.png",
     "/og-turn-the-chariot-round.png",
     "/og.png",

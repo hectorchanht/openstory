@@ -16,6 +16,8 @@ const STORIES = [
   { slug: 'the-night-clerk', label: /Retelling[\s\S]*改編/, refrain: [[/When the bell goes quiet/gi, 2], [/鐘聲一靜/g, 2]], says: [/found in mice/] },
   { slug: 'turn-the-chariot-round', label: /Legend[\s\S]*傳說/, refrain: [[/“Turn the chariot round/g, 4], [/「調轉車頭。」/g, 4]],
     says: [/not proven/, /happen to someone else: Vipassī/, /There is no chariot in it/] },
+  { slug: 'a-candle-a-mile-away', label: /True story[\s\S]*史實/, refrain: [[/Make it dimmer\. Wait longer\./g, 3], [/整暗啲。等耐啲。/g, 3], [/there were the stripes/gi, 4]],
+    says: [/2000 hours or about 3 months/, /A later review of his biography says about six weeks/, /No people, no events and nothing that anyone says/, /does not claim: that Taylor caught light one lump at a time/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -96,12 +98,20 @@ test('the brief on the home page defines all four labels', () => {
   for (const l of ['True story', 'Retelling', 'Legend', 'Fiction', '史實', '改編', '傳說', '小說']) assert.ok(home.includes(`<strong>${l}</strong>`), `brief: ${l}`);
 });
 
-test('home links to every story, each story links to another, and ROADMAP does not ask for one that is out', () => {
+test('home lists every story with its label, newest first, the stories link in one ring, and ROADMAP does not ask for one that is out', () => {
   for (const s of STORIES) {
-    assert.ok(home.includes(`<a class="read" href="/${s.slug}"`), `home button: ${s.slug}`);
-    const next = /<p class="next">[\s\S]*?<a href="\/([^"]+)"/.exec(s.main)?.[1];
-    assert.ok(next !== s.slug && STORIES.some((o) => o.slug === next), `${s.slug} -> ${next}`);
+    const row = new RegExp(`<li><a href="/${s.slug}"[\\s\\S]*?</li>`).exec(home)?.[0];
+    assert.ok(row, `home list: ${s.slug}`);
+    assert.match(/<span class="tag">[\s\S]*/.exec(row)[0], s.label, `${s.slug}: home and page wear the same label`);
   }
+  const listed = [.../<ul class="stories">[\s\S]*?<\/ul>/.exec(home)[0].matchAll(/<li><a href="\/([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(listed, STORIES.map((s) => s.slug).reverse());
+  assert.equal(/<a class="read" href="\/([^"]+)"/.exec(home)[1], listed[0], 'the button opens the newest story');
+  const next = (slug) => /<p class="next">[\s\S]*?<a href="\/([^"]+)"/.exec(STORIES.find((s) => s.slug === slug).main)[1];
+  const seen = []; // following "Another story" from any page reaches all of them
+  for (let at = STORIES[0].slug; !seen.includes(at); at = next(at)) seen.push(at);
+  assert.deepEqual([...seen].sort(), STORIES.map((s) => s.slug).sort());
+  assert.ok(text(home).includes(`Story № ${STORIES.length} is out`) && text(home).includes(`第 ${STORIES.length} 個故事已經出咗`));
   assert.ok(text(home).includes(`Next: story № ${STORIES.length + 1}`));
   assert.ok(text(home).includes(`下一步：第 ${STORIES.length + 1} 個故事`));
   assert.doesNotMatch(home, /founding brief in preparation|first release in preparation|第一版準備中/i);
