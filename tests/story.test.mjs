@@ -46,6 +46,8 @@ const STORIES = [
     says: [/In the Meno there is no cloth and no cutting/, /Socrates draws the line from corner to corner himself/, /He was a slave\. Meno owned him/, /A real seam eats a little cloth/, /he is not sure of everything he has said/, /almost half the people who had gone through every question could not then double a square of a different size/, /We cannot tell whether this lesson ever took place/, /not the whole book/, /We have read only its summary/] },
   { slug: 'the-horse-who-knew-when-to-stop', label: /True story[\s\S]*史實/, refrain: [[/>Tap, tap, tap\.<br>And then he stopped\.</g, 3], [/>嗒，嗒，嗒。<br>跟住，佢停咗。</g, 3]],
     says: [/No people, no events and no speeches/, /the book does not say who asked it/, /That is his estimate\. He never measured it on the man himself/, /They did not say that Hans could think/, /Stumpf wrote “probably”, and so do we/, /his end is not known in detail/, /We have not found a source from the time/, /warned against deciding about every animal from one horse/, /nobody could tell for certain whether the dogs had followed their handlers/, /In truth the thirteen came in September/, /not the whole book/] },
+  { slug: 'the-first-word', label: /Legend[\s\S]*傳說/, refrain: [[/>He gave them milk\.<br>He said not a word\.</g, 3], [/>佢餵佢哋飲奶。<br>一個字都冇講。</g, 3]],
+    says: [/In Herodotus nobody goes back to the hut, and nobody suspects the goats/, /Herodotus has the goats brought to the children, and says no more about them/, /It could not show what the king wanted/, /It was also cruel/, /Nobody can show that it did/, /It may have been a sound that babies make by themselves/, /Never keep words from a baby/, /Nobody had kept them apart/, /Farrar himself liked the story, and thought that it was true/, /We read those two chapters, not the whole book/, /we do not know of one that can/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -428,4 +430,19 @@ test('the stories share one stylesheet, one analytics file and the home page the
     assert.equal(lang(s.page), lang(home), `${s.slug} loads the shared Dawn language script`);
   }
   assert.match(read('story.css'), /html\[lang="en"\] body \[lang="zh-Hant"\],html\[lang="zh-Hant"\] body \[lang="en"\]\{display:none\}/);
+});
+
+test('the-first-word: the years in the notes add up, and the picture has two children, three goats and a mark for every month', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'the-first-word');
+  const [n, t] = [text(notes), text(tale)];
+  const [, from, to, years, told, born, after] = /from (\d+) to (\d+) BC\. That is (\d+) years, and Herodotus says (\d+) as well\. Herodotus was born in about (\d+) BC, (\d+) years after the king died/.exec(n).map(Number);
+  assert.deepEqual([from - to, to - born], [years, after]);
+  assert.equal(told, years, 'Histories 2.157 has four-and-fifty');
+  assert.ok(n.includes(`公元前 ${from} 年做到 ${to} 年，即係 ${years} 年`) && n.includes(`公元前 ${born} 年出世，即係個王死後 ${after} 年`));
+  assert.ok(after > 100 && t.includes('More than a hundred years later') && t.includes('過咗一百幾年'));
+  for (const s of ['two newborn babies', 'One year went by. Then two.', 'both children ran to him', '兩個啱啱出世嘅嬰兒', '過咗一年。過咗兩年。', '兩個細路一齊跑埋嚟']) assert.ok(t.includes(s), s);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.deepEqual(['href="#mark"', 'data-child=', 'data-goat=', 'class="bleat"'].map((k) => scene.split(k).length - 1), [2 * 12, 2, 3, 1], 'two years of months, two children, and one goat that gives it away');
+  assert.ok(scene.includes('Three goats') && scene.includes('twenty-four marks') && n.includes('The twenty-four marks') && n.includes('二十四條劃痕'));
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.bleat\{/);
 });
