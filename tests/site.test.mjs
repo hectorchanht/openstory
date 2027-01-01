@@ -25,7 +25,7 @@ test('canonical, og:url, sitemap and robots name the same host', () => {
   const page = read('index.html');
   assert.equal(page.match(/<link rel="canonical" href="([^"]+)"/)[1], home);
   assert.equal(page.match(/<meta property="og:url" content="([^"]+)"/)[1], home);
-  assert.deepEqual([...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]), [home, `${home}the-night-clerk`, `${home}turn-the-chariot-round`, `${home}a-candle-a-mile-away`, `${home}one-twig-one-stone`, `${home}one-more-hop`, `${home}pass-it-on`, `${home}the-same-boat`, `${home}the-glass-case`, `${home}four-not-three`, `${home}the-seabird`, `${home}the-last-apple`, `${home}the-empty-column`, `${home}not-who-but-how-many`]);
+  assert.deepEqual([...read('sitemap.xml').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]), [home, `${home}the-night-clerk`, `${home}turn-the-chariot-round`, `${home}a-candle-a-mile-away`, `${home}one-twig-one-stone`, `${home}one-more-hop`, `${home}pass-it-on`, `${home}the-same-boat`, `${home}the-glass-case`, `${home}four-not-three`, `${home}the-seabird`, `${home}the-last-apple`, `${home}the-empty-column`, `${home}not-who-but-how-many`, `${home}easy-to-say`]);
   assert.ok(read('robots.txt').includes(`Sitemap: ${home}sitemap.xml`));
 });
 

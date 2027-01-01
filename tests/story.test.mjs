@@ -38,6 +38,8 @@ const STORIES = [
     says: [/Dora is made up\. The page is real/, /Nobody knows who wrote this page/, /And the reason is ours/, /it does not say “I don’t know”/, /Another would accept both/, /There are three more in the Old Testament/, /Whether Mark meant to stop there/, /is a question of faith\. This page does not try to answer it/, /not the whole book/] },
   { slug: 'not-who-but-how-many', label: /True story[\s\S]*史實/, refrain: [[/>Nobody could say who\. But they could say how many\.</g, 3], [/>冇人講得出係邊個。但係講得出有幾多個。</g, 3]],
     says: [/No people, no events and no speeches/, /We have not seen the letter Webster sent/, /not every widow in our numbers was paid/, /It cannot tell you about yourself/, /The title page of 1748 names neither of them/, /we have not found a source from the time for it/, /We have not seen the magazine itself/, /not every page/, /A story is not insurance advice/] },
+  { slug: 'easy-to-say', label: /Legend[\s\S]*傳說/, refrain: [[/>“A child of three can say it\.<br>A man of eighty cannot do it\.”</g, 3], [/>「三歲細路都識講。<br>八十歲老人都做唔到。」</g, 3]],
+    says: [/Nobody can show that it took place/, /its old man is a hundred, not eighty/, /Bai did not come to Hangzhou until 822/, /Everything after the line in the middle/, /no book says that the old man meant himself/, /we have not read all of them/, /Its life of him does not mention Bai/, /not the whole books/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -266,6 +268,27 @@ test('not-who-but-how-many: the sums in the story are the sums in the books, and
   const houses = /<g id="houses">[\s\S]*?<\/g>/.exec(whole)[0];
   assert.deepEqual(['lamp', 'small', 'none'].map((k) => houses.split(`href="#${k}"`).length - 1), [w, c, x], 'a house for each death they expected in a year');
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.lit\{/);
+});
+
+test('easy-to-say: the ages and dates in the notes add up, and the picture holds the three and the eighty', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'easy-to-say');
+  const [n, t] = [text(notes), text(tale)];
+  const nums = (re) => re.exec(n).slice(1).map(Number);
+  const [died, aged, then] = nums(/the monk died in (\d+), aged (\d+)\. By that count he was (\d+) when Bai arrived/);
+  const [from, to] = nums(/He governed Hangzhou from (\d+) to (\d+)/);
+  assert.equal(aged - (died - from), then);
+  assert.ok(then > 80 && died <= to, 'past eighty, and alive while Bai was governor');
+  assert.ok(n.includes(`和尚 ${died} 年過身，八十四歲。噉計，白居易到任嗰年，佢八十二歲`) && n.includes(`${from} 至 ${to} 年，佢喺杭州做刺史`));
+  const [, yuanheEnd, came] = nums(/the Yuanhe years, (\d+) to (\d+)\. Bai did not come to Hangzhou until (\d+)/);
+  assert.ok(came === from && yuanheEnd < came, 'the date in the book of 1004 is too early');
+  const [oldest] = nums(/The book of (\d+) 952 年嗰本書 The oldest version/);
+  assert.ok(oldest - to > 100 && n.includes('written more than a hundred years later'));
+  assert.ok(n.includes('called Bird’s Nest: Yuanxiu, from Fuzhou, who died in 833 at 99') && n.includes('佢叫圓修，福州人，833 年過身，九十九歲'));
+  assert.ok(n.includes('三歲孩兒雖道得，八十老人行不得'), 'the line as the book of 1004 has it');
+  for (const s of ['He must be past eighty', '實過咗八十啦', 'Twelve hundred years ago', '一千二百年前']) assert.ok(t.includes(s), s);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.deepEqual(['magpie', 'tuft'].map((k) => scene.split(`href="#${k}"`).length - 1), [3, 80], 'a magpie for each year of the child, a bunch of needles for each year of the old man');
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.wing\{/);
 });
 
 test('every story has its own Chinese page title, so none is left over from the page it was copied from', () => {
