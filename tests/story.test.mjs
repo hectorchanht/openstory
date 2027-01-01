@@ -28,6 +28,8 @@ const STORIES = [
     says: [/The story is made up\. The puzzle is real/, /for a ship he went by the wood, so he would have taken Tam’s side/, /whole body is replaced every seven years\. It is not/, /nobody can show that the ship in Athens had ever belonged to Theseus/, /not the full papers/] },
   { slug: 'the-glass-case', label: /Retelling[\s\S]*改編/, refrain: [[/>Eyes shut\. Five minutes\. What do you see\?</g, 3], [/>合埋眼。五分鐘。你見到乜？</g, 3]],
     says: [/its results are averages/, /Neither experiment tested what June does/, /too small to be sure of/, /they could still have been chance/, /found no difference in the midterm exam/, /It is not a promise/, /we have read only its summary/] },
+  { slug: 'four-not-three', label: /True story[\s\S]*史實/, refrain: [[/>One, two, three\. And one more\.</g, 3], [/>一個，兩個，三個。仲有一個。</g, 3]],
+    says: [/it seemed to me often that we were four, not three/, /Shackleton does not say that he counted/, /The fourth shadow in the picture is ours too/, /no doubt that Providence guided us/, /it cannot tell us what, if anything, was there/, /Three of its men died/, /We have read only its summary/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -156,6 +158,31 @@ test('the-glass-case: the minutes add up, the story fits the experiment, and the
   const dream = /<g class="dream">[\s\S]*?<\/g><\/g>/.exec(scene)[0];
   assert.ok(!dream.includes('#desk') && dream.includes('#ffd166'), 'only the glass case fades');
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.dream\{/);
+});
+
+test('four-not-three: the hours, the days and the men add up, and the picture has three men and four shadows', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'four-not-three');
+  const n = text(notes);
+  const start = Date.UTC(1916, 4, 19, 3), seen = Date.UTC(1916, 4, 20, 13, 30);
+  assert.equal(new Date(start).getUTCDay(), 5, '19 May 1916 was a Friday');
+  assert.ok(n.includes(`already ${(seen - start) / 36e5 - 0.5} and a half hours`) && n.includes(`已經係 ${(seen - start) / 36e5 - 0.5} 個半鐘`));
+  const days = (Date.UTC(1916, 7, 30) - Date.UTC(1916, 4, 20)) / 864e5;
+  assert.ok(n.includes(`on 30 August, ${days} days after`) && n.includes(`之後 ${days} 日`));
+  const [, away, all] = /Three walked, three waited on the beach and (\d+) waited on Elephant Island: all (\d+) were saved/.exec(n);
+  assert.equal(3 + 3 + +away, +all);
+  for (const s of ['Twenty-two of their friends', 'All twenty-two were alive', 'Three times the ice turned Shackleton back', '二十二個朋友', '二十二個，全部生還']) assert.ok(text(tale).includes(s), s);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.deepEqual([scene.match(/<use href="#man"/g).length, scene.match(/<use href="#shade"/g).length], [3, 4]);
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.fourth\{/);
+});
+
+test('every story has its own Chinese page title, so none is left over from the page it was copied from', () => {
+  const titles = STORIES.map((s) => {
+    const title = /document\.title=l==="zh"\?"([^"]+)"/.exec(s.page)[1];
+    assert.ok(title.startsWith(`${/<h1>[\s\S]*?lang="zh-Hant">([^<]+)</.exec(s.main)[1]}：`), `${s.slug}: ${title}`);
+    return title.split('：')[1];
+  });
+  assert.equal(new Set(titles).size, STORIES.length, titles.join('\n'));
 });
 
 test('the brief on the home page defines all four labels', () => {
