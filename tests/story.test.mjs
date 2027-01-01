@@ -44,6 +44,8 @@ const STORIES = [
     says: [/nobody claimed that it could/, /We do not know of anybody who spent a week trying/, /Nor do we know that a person in the city found the reason before he did/, /are not a map/, /Nobody has found a quick test that works for every map, and nobody has proved that there is none/, /by one count the walk can now be done, by another it still cannot/, /he did not prove that part in full/, /only Wikipedia’s summary , not his paper/] },
   { slug: 'two-quilts-one-bed', label: /Fiction[\s\S]*小說/, refrain: [[/>“I won’t tell you,” said (?:Grandmother|Tilda)\. “But I will ask you\.”</g, 3], [/>(?:嫲嫲|蒂達)話：<br>「我唔會講你知。<br>但係我會問你。」</g, 3]],
     says: [/In the Meno there is no cloth and no cutting/, /Socrates draws the line from corner to corner himself/, /He was a slave\. Meno owned him/, /A real seam eats a little cloth/, /he is not sure of everything he has said/, /almost half the people who had gone through every question could not then double a square of a different size/, /We cannot tell whether this lesson ever took place/, /not the whole book/, /We have read only its summary/] },
+  { slug: 'the-horse-who-knew-when-to-stop', label: /True story[\s\S]*史實/, refrain: [[/>Tap, tap, tap\.<br>And then he stopped\.</g, 3], [/>嗒，嗒，嗒。<br>跟住，佢停咗。</g, 3]],
+    says: [/No people, no events and no speeches/, /the book does not say who asked it/, /That is his estimate\. He never measured it on the man himself/, /They did not say that Hans could think/, /Stumpf wrote “probably”, and so do we/, /his end is not known in detail/, /We have not found a source from the time/, /warned against deciding about every animal from one horse/, /nobody could tell for certain whether the dogs had followed their handlers/, /In truth the thirteen came in September/, /not the whole book/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -357,6 +359,29 @@ test('two-quilts-one-bed: the boxes, the fold and the pieces in the picture agre
     assert.ok(Math.abs(2 * patch * Math.SQRT1_2 - edge) < 0.1, 'the long edge of each piece is a side of the big square');
   }
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.lamplight\{/);
+});
+
+test('the-horse-who-knew-when-to-stop: the counts come out of the book’s percentages, and the picture shows the men, the card and the taps', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'the-horse-who-knew-when-to-stop');
+  const [n, t] = [text(notes), text(tale)];
+  // [tests, per cent right, number right], in both languages; the number right has to round back to the book's per cent
+  const [, unknown, low, few, known, high, most] = /There were (\d+) tests in which nobody knew the number\. Hans got (\d+)% of them right, about (\d+)\. In (\d+) tests the person asking knew it\. He got (\d+)% of those right, about (\d+)\./.exec(n).map(Number);
+  assert.deepEqual([unknown, low, known, high], [49, 8, 42, 98], 'as Pfungst gives them');
+  for (const [right, all, pct] of [[few, unknown, low], [most, known, high]]) assert.equal(Math.round((100 * right) / all), pct);
+  assert.ok(n.includes(`有 ${unknown} 次，在場冇人知個數。漢斯答啱 ${low}%，即係大約 ${few} 次。有 ${known} 次，問嘅人知道。佢答啱 ${high}%，即係大約 ${most} 次`));
+  assert.ok(n.includes('3 right out of 31') && n.includes('29 right out of 31') && n.includes('31 次，啱 3 次') && n.includes('31 次，啱 29 次'));
+  const [, hidden, two] = /there were (\d+) tests in which Hans certainly could not see the person asking\. He got (\d+) right/.exec(n).map(Number);
+  assert.equal(Math.round((100 * two) / hidden), 6, 'the book says 6%');
+  assert.ok(n.includes(`有 ${hidden} 次肯定漢斯睇唔到問嘅人，佢啱咗 ${two} 次`));
+  // a fifth of a millimetre is two sheets of a tenth each
+  assert.ok(t.includes('two sheets of paper') && t.includes('兩張紙') && n.includes('a fifth of a millimetre') && n.includes('about a tenth of a millimetre') && 2 * (1 / 10) === 1 / 5);
+  assert.equal(9 + 3, 12);
+  for (const s of ['I take away nine, and three are left', 'Twelve taps. Twelve was right', 'The card said eight.', 'Fourteen.', 'The next card said four. Nobody knew. Eight taps. Wrong. Then the old man knew. Four taps', 'all thirteen signed', 'Twenty-five people',
+    '減咗九，淨低三', '十二下。十二，啱', '張卡寫住八', '十四下。', '下一張卡寫住四。冇人知。八下。錯。跟住，老人家知道咗。四下', '十三個人，全部簽名', '二十五個人，一個接一個']) assert.ok(t.includes(s), s);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  const uses = (id) => (new RegExp(`<g id="${id}">[\\s\\S]*?</g>`).exec(scene)[0].match(/<use /g) ?? []).length;
+  assert.deepEqual([uses('men'), uses('taps'), /<text [^>]*>(\d+)<\/text>/.exec(scene)[1]], [13, 14, '8'], 'thirteen men, fourteen taps, and a card that says eight');
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.nod\{/);
 });
 
 test('every story has its own Chinese page title, so none is left over from the page it was copied from', () => {
