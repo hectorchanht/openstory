@@ -88,6 +88,8 @@ const STORIES = [
     says: [/the town are made up\. The trick is real/, /A careful one would have looked at his own picture/, /So the question is not what kept Ines safe/, /Even that is not a full promise/, /where the story has three/, /its numbers show only a part/, /The fingerprint cannot say/, /would mark honest Mrs Bell’s card as well/, /so we do not say that it would/, /passes it on as he heard it/, /The Chinese wording of every source is ours/, /A story is not legal advice/] },
   { slug: 'the-golden-tooth', label: /Retelling[\s\S]*改編/, refrain: [[/>They all asked why\.<br>Nobody asked if\.</g, 3], [/>人人都問點解。<br>冇人問係咪。</g, 3], [/>They all asked why\.<br>One boy asked if\.</g, 1], [/>人人都問點解。<br>一個男仔問係咪。</g, 1]],
     says: [/Let us be assured of the Matter of Fact/, /It does not rule that a claim is true/, /Fontenelle does not say who asked the goldsmith/, /is the story’s line, and not the whole truth/, /the stone was right, because the outside was gold/, /only “if I remember aright”/, /may have passed on an ending that he had not checked/, /we have read only the summary/, /We have not seen the books of 1595 themselves/] },
+  { slug: 'not-his-book', label: /True story[\s\S]*史實/, refrain: [[/>It was not his book\.<br>He read it anyway\.</g, 2], [/>本書唔係佢嘅。<br>佢照讀。</g, 2], [/>This one was his book\.<br>He sent it away\.</g, 1], [/>呢本書係佢嘅。<br>佢送咗出去。</g, 1], [/>It was not his book\.<br>But he was in it\.</g, 1], [/>本書唔係佢嘅。<br>但係佢喺入面。</g, 1]],
+    says: [/“anyway” does not mean in secret/, /not what he saw the first time/, /another man’s lost job/, /his result does not yet show that they are/, /may not be the first time that the book named him/, /Faraday does not say, and we have found nobody who can prove it/, /We have not found his answer/, /did not read all of it/, /a door into depth, not a cage/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -1040,4 +1042,31 @@ test('the-golden-tooth: four men and five works, the boy’s age, the sun is now
   assert.ok(scene.includes('four scholars') && scene.includes('five great books') && scene.includes('五本大書') && scene.includes('四個戴黑帽嘅學者'));
   assert.match(whole, /og:image:alt" content="[^"]*four scholars write on top of a tower of five great books/);
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.glint\{/);
+});
+
+test('not-his-book: two borrowed books, one of his own, the years and pages add up, and the picture agrees', () => {
+  const { main: m, story: tale, page: whole } = STORIES.find((s) => s.slug === 'not-his-book');
+  const [e, z, n] = [only(tale, 'en'), only(tale, 'zh-Hant'), text(m)];
+  // reading comes before trying, the borrowed books go home, and his own goes out with the letter
+  assert.match(e, /^In 1804 [\s\S]*He was thirteen\.[\s\S]*It fell open at “Electricity”\. It was not his book\. He read it anyway\.[\s\S]*He found a glass bottle[\s\S]*small and blue\.[\s\S]*a book about chemistry[\s\S]*no author’s name on the front\. It was not his book\. He read it anyway\.[\s\S]*the books went home\.[\s\S]*“No answer\.”[\s\S]*he put the book in with the letter\. This one was his book\. He sent it away\. Davy answered on Christmas Eve\.[\s\S]*But he was in it\.$/);
+  assert.match(z, /^1804 年[\s\S]*佢十三歲。[\s\S]*「電」嗰篇。 本書唔係佢嘅。 佢照讀。[\s\S]*玻璃樽[\s\S]*藍色。[\s\S]*講化學嘅書[\s\S]*冇寫作者係邊個。 本書唔係佢嘅。 佢照讀。[\s\S]*返屋企喇。[\s\S]*「冇回覆。」[\s\S]*連埋本書一齊寄。 呢本書係佢嘅。 佢送咗出去。 戴維喺平安夜回信。[\s\S]*但係佢喺入面。$/);
+  // born on 22 September 1791: twenty at all four lectures of 1812
+  for (const [mo, d] of [[2, 29], [3, 14], [4, 8], [4, 10]]) assert.equal(1812 - 1791 - (mo * 100 + d < 922 ? 1 : 0), 20);
+  assert.ok(e.includes('When he was twenty') && z.includes('佢二十歲嗰年') && n.includes('on 24 December 1812') && n.includes('1812 年 12 月 24 日'));
+  // from the shop to Mrs Marcet's letter, and from her letter to the new edition
+  const [start, wrote] = [/^In (\d{4})/, /in November (\d{4}) she wrote/].map((r) => +r.exec(e)[1]);
+  const edition = +/fifteenth edition, of (\d{4})/.exec(n)[1];
+  assert.deepEqual([wrote - start, edition - wrote], [41, 1]);
+  assert.ok(n.includes('Forty-one years after he first walked into the shop') && n.includes('四十一年之後') && e.includes('came out the next year') && z.includes('第二年，本書出咗'));
+  // the article, first page and last page counted
+  const [, from, to, pages] = /from page (\d+) to page (\d+) of volume 6\. That is (\d+) pages/.exec(n).map(Number);
+  assert.equal(to - from + 1, pages);
+  assert.ok(n.includes(`由第 6 冊第 ${from} 頁去到第 ${to} 頁，即係 ${pages} 頁`));
+  for (const s of [e, z]) assert.ok(s.includes('386') && s.includes('186'));
+  assert.ok(n.includes('386 small quarto pages') && n.includes('386 頁，細四開本'));
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.deepEqual(['class="parcel"', 'id="door"', 'id="boy"', 'id="machine"', 'id="spark"'].map((k) => scene.split(k).length - 1), [3, 1, 1, 1, 1]);
+  assert.ok(scene.includes('three finished books are tied up') && scene.includes('三本釘好嘅書綁起咗') && scene.includes('one small blue spark') && scene.includes('一粒細細嘅藍色火花'));
+  assert.match(whole, /og:image:alt" content="[^"]*an open book stands on the floor as tall as a door/);
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.spark\{/);
 });
