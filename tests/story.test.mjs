@@ -84,6 +84,8 @@ const STORIES = [
     says: [/the second half is ours/, /We made him forget, where Swift made him cruel/, /the king never sends the flappers away/, /some people need no tap/, /We left out Swift’s jokes about the wives/, /he reports what friends believed/, /We found no proof either way/, /We did not look for a study, so we do not say/, /not the company called OpenAI/, /We read chapter 2 in full, and parts of chapters 1, 3 and 4/, /We read only those pages/, /Claude, the AI made by the same company, helped to write this page/, /The Chinese wording of all of them is ours/] },
   { slug: 'who-says-so', label: /True story[\s\S]*史實/, refrain: [[/>“The war is over!”<br>“Who says so\?”</g, 3], [/>「打完仗喇！」<br>「邊個講㗎？」</g, 3]],
     says: [/The line that comes back is ours/, /No paper that we read says that anybody in the crowd asked it/, /Some surely danced at once/, /It doubted the cable, but it still printed it/, /Another agency passed the false news on/, /it was writing about a rival/, /was no friend of its rival/, /no source says how many cars there were/, /gives that official no name/, /People disagreed at once/, /We leave that one to you/, /We read the reports on the armistice, not the whole papers/, /It is a fan page, and not the team’s own/, /The Chinese wording of all of them is ours/] },
+  { slug: 'the-cat-in-the-window', label: /Fiction[\s\S]*小說/, refrain: [[/>Same window\.<br>Same cat\.</g, 3], [/>同一個窗。<br>同一隻貓。</g, 3], [/>Same window\.<br>Warm cat\.</g, 1], [/>同一個窗。<br>隻貓暖笠笠。</g, 1]],
+    says: [/the town are made up\. The trick is real/, /A careful one would have looked at his own picture/, /So the question is not what kept Ines safe/, /Even that is not a full promise/, /where the story has three/, /its numbers show only a part/, /The fingerprint cannot say/, /would mark honest Mrs Bell’s card as well/, /so we do not say that it would/, /passes it on as he heard it/, /The Chinese wording of every source is ours/, /A story is not legal advice/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -978,4 +980,33 @@ test('who-says-so: the chain is the same everywhere, nobody in it saw the signin
   assert.deepEqual(['city', 'france', 'crowd', 'stand', 'paper-snow'].map((k) => scene.split(`<g id="${k}"`).length - 1), [1, 1, 1, 1, 1]);
   assert.match(scene, /<path id="cable"/);
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{#paper-snow\{/);
+});
+
+test('the-cat-in-the-window: only the owner knows the cat, she asks for no money, the price line adds up, and the picture agrees', () => {
+  const { main: m, story: tale, page: whole } = STORIES.find((s) => s.slug === 'the-cat-in-the-window');
+  const [e, z, n] = [only(tale, 'en'), only(tale, 'zh-Hant'), text(m)];
+  // one question to three landlords: two do not know the cat, and the one who does asks for no money
+  assert.match(e, /What is the cat called\?[\s\S]*Mr Vale wrote back first\. No pets\.[\s\S]*Mr Snow wrote back next\. What cat\? Send the money\.[\s\S]*Mrs Bell[^.]*\. He is called Captain, and he is not mine\.[\s\S]*Do not send me any money\. You have not seen the stairs\./);
+  assert.match(z, /請問隻貓叫乜名？[\s\S]*韋先生最快覆： 唔准養寵物。[\s\S]*薛先生： 乜嘢貓？寄錢嚟先啦。[\s\S]*貝太第二日先覆： 佢叫船長，唔係我養㗎。[\s\S]*你唔好寄錢住，你都未見過啲樓梯。/);
+  // stairs, door and dripping tap come first; she pays after that, and the key goes into her hand
+  assert.match(e, /a hundred and four stairs[\s\S]*Mrs Bell opened the door[\s\S]*“I wanted you to see that before you paid,”[\s\S]*Ines paid ninety\. Mrs Bell put the key in her hand\.[\s\S]*It had one torn ear\.[\s\S]*Warm cat\.$/);
+  assert.match(z, /一百零四級[\s\S]*貝太開門[\s\S]*「我想你睇咗先好俾錢。」[\s\S]*伊妮俾咗九十。貝太將條鎖匙放喺佢手心。[\s\S]*有隻耳仔崩咗。[\s\S]*隻貓暖笠笠。$/);
+  // the same three prices in both tales, in the picture, and on the right sides of the line at seven tenths
+  assert.match(e, /Ninety a month\.[\s\S]*this card said sixty[\s\S]*Forty, said this one/);
+  assert.match(z, /每月九十。[\s\S]*呢張寫六十[\s\S]*呢張寫四十/);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  const prices = [...scene.matchAll(/<text[^>]*>(\d+)<\/text>/g)].map((x) => +x[1]);
+  assert.deepEqual(prices, [90, 60, 40]);
+  const line = +/the line would be at (\d+)\. Sixty and forty are both under it\./.exec(n)[1];
+  assert.equal(line, prices[0] * 7 / 10);
+  assert.deepEqual(prices.map((x) => x < line), [false, true, true]);
+  assert.ok(n.includes(`條線就係 ${line}。六十同四十，兩個都低過佢。`));
+  // three cards carry one drawing, and the real window is drawn once
+  assert.equal(scene.match(/<g class="card"/g).length, 3);
+  assert.equal(scene.match(/<use href="#photo"/g).length, 3);
+  assert.deepEqual(['photo', 'real-window', 'ines', 'young-man', 'stairs', 'board'].map((k) => scene.split(`<g id="${k}"`).length - 1), [1, 1, 1, 1, 1, 1]);
+  assert.ok(scene.includes('the prices are 90, 60 and 40') && scene.includes('價錢係 90、60 同 40'));
+  // the FTC's numbers are the same in both languages
+  assert.ok(n.includes('nearly 65,000 rental scams') && n.includes('about 65 million dollars') && n.includes('接近 65,000 宗') && n.includes('大約 6,500 萬美元'));
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.card\{/);
 });

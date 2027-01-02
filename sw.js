@@ -28,6 +28,7 @@ self.DAWN_OFFLINE = [
   "/story.css",
   "/take-the-broom",
   "/the-birds-and-the-curtain",
+  "/the-cat-in-the-window",
   "/the-donkeys-shadow",
   "/the-empty-column",
   "/the-first-word",
