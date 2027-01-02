@@ -76,6 +76,8 @@ const STORIES = [
     says: [/That it happened is not/, /He was not the first/, /The line that comes back is ours/, /does not say how many/, /He does not name the vanishing lady there/, /we do not know who/, /Only Méliès tells it/, /impossible to check/, /prefers to believe him/, /All three are lost/, /We found no proof either way/, /not the whole essay/, /We did not read each historian’s own book/, /rest on Wikipedia/, /All the Chinese wording is ours/] },
   { slug: 'the-ninth-line', label: /Fiction[\s\S]*小說/, refrain: [[/>“What’s the ninth\?”<br>“Everybody knows\.”</g, 3], [/>「第九條係乜？」<br>「人人都知啦。」</g, 3], [/>“What’s the ninth\?”<br>“Bring the lamp\.”</g, 1], [/>「第九條係乜？」<br>「攞盞燈嚟。」</g, 1]],
     says: [/The place of the ninth oath was left blank in the Chinese copy/, /This was no kind little club/, /it is a crime to belong to one/, /Kiu’s porters are not a secret society/, /is our answer, and not a finding/, /could not trace it/, /We read all the oaths, and not the whole article/, /rest on the OpenTriad card/, /The Chinese wording of the English sources is ours/] },
+  { slug: 'ask-again', label: /Legend[\s\S]*傳說/, refrain: [[/>“Is that all\?”<br>“That is all\.”</g, 3], [/>「就係咁多？」<br>「就係咁多。」</g, 3], [/>“Is that all\?”<br>“Ask again\.”</g, 1], [/>「就係咁多？」<br>「再問一次。」</g, 1]],
+    says: [/how Herodotus, a Greek writer, told it about a century later/, /simply an invention of the Delphic priesthood/, /We also left things out/, /sold its people as slaves/, /For the shield we read only the summary/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -875,4 +877,39 @@ test('the-ninth-line: twelve rules and eleven written, seven answers for one pla
   assert.equal(scene.match(/class="copied"/g).length, 8, 'eight rules are copied when she meets the gap');
   assert.equal(scene.match(/class="porter"/g).length, asked);
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.flame\{/);
+});
+
+test('ask-again: three questions get three answers, whose empire is asked only at the end, the gold adds up, and the picture has a hundred chalk marks', () => {
+  const { main: m, story: tale, page: whole } = STORIES.find((s) => s.slug === 'ask-again');
+  const [t, n] = [text(tale), text(m)];
+  // test, war, throne: each answer is followed by the line that comes back, and the last one turns it
+  assert.match(t, /smell a tortoise, boiling with a lamb\.[\s\S]*“That is all\.”[\s\S]*“he will destroy a great empire\.”[\s\S]*“That is all\.”[\s\S]*“When a mule is king of the Medes,”[\s\S]*“That is all\.”[\s\S]*It was his own\.[\s\S]*sent back to ask whose\.”[\s\S]*“Ask again\.”/);
+  const halves = (own, cut) => { const p = own.split(cut); assert.equal(p.length, 2, cut); return p; };
+  const [before, after] = halves(t, 'It was his own.');
+  assert.doesNotMatch(before, /whose/i, 'nobody asks whose before the empire is gone');
+  assert.match(after, /you should have sent back to ask whose\.”/);
+  const [zBefore, zAfter] = halves(t, '係佢自己嗰個。');
+  assert.doesNotMatch(zBefore, /邊個嘅？/);
+  assert.match(zAfter, /就應該派人返嚟問：邊個嘅？」/);
+  // the pot he filled is the pot Delphi smelled: a tortoise, a lamb, bronze below and above
+  assert.match(t, /cut up a tortoise and a lamb[\s\S]*in a bronze pot with a bronze lid\.[\s\S]*Bronze is under it, and bronze is over it\.”/);
+  assert.match(t, /切開一隻龜、一隻羊仔[\s\S]*煲係銅，蓋都係銅。[\s\S]*下面係銅，上面都係銅。」/);
+  // seven oracles, and the notes name seven
+  const named = /Herodotus names them: ([^.]+) in Libya\./.exec(n)[1].split(/, (?:and )?/), zNamed = /希羅多德有寫名：([^。]+)。/.exec(n)[1].split(/、|，仲有/);
+  assert.deepEqual([named.length, zNamed.length], [7, 7]);
+  assert.ok(t.includes('Croesus knew of seven.') && t.includes('messengers to all seven') && t.includes('知道有七間') && t.includes('去晒七間'));
+  // the bricks: count, talents, and tonnes at Parke's 60 pounds
+  const [, bricks, pure, mixed, talents, pounds] = /There were (\d+), and only (\d+) were pure gold, of two and a half talents each\. The other (\d+) were gold mixed with silver, of two talents each\. That makes (\d+) talents\.[^.]*\. W\. Parke takes a talent as about (\d+) pounds, so the bricks would weigh more than six tonnes/.exec(n).map(Number);
+  assert.equal(pure + mixed, bricks);
+  assert.equal(pure * 2.5 + mixed * 2, talents);
+  const tonnes = talents * pounds * 0.45359237 / 1000;
+  assert.ok(tonnes > 6 && tonnes < 7, `${tonnes}`);
+  assert.ok(n.includes(`一共 ${bricks} 塊，得 ${pure} 塊係純金`) && n.includes(`其餘 ${mixed} 塊`) && n.includes(`加埋 ${talents} 個`) && n.includes(`大約 ${pounds} 磅`));
+  assert.ok(t.includes('a hundred and seventeen golden bricks') && t.includes('一百一十七塊金磚') && bricks === 117);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.equal(scene.match(/<path class="day"/g).length, 100, 'a mark for every day');
+  assert.ok(t.includes('On the hundredth day he went in') && t.includes('到第一百日，佢入咗廚房'));
+  assert.deepEqual(['window', 'temple', 'days', 'door', 'table', 'croesus', 'fire', 'pot'].map((k) => scene.split(`<g id="${k}"`).length - 1), [1, 1, 1, 1, 1, 1, 1, 1]);
+  assert.match(scene, /<path id="lid"/);
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.steam\{/);
 });

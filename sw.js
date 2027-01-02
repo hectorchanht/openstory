@@ -3,6 +3,7 @@ self.DAWN_OFFLINE = [
   "/a-candle-a-mile-away",
   "/analytics.js",
   "/apple-touch-icon.png",
+  "/ask-again",
   "/come-to-bremen",
   "/easy-to-say",
   "/favicon.svg",
