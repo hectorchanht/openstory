@@ -64,6 +64,8 @@ const STORIES = [
     says: [/Whether it happened is another matter/, /The discourses themselves do not say who is speaking/, /The line that comes back is ours/, /we gave it to Purana as well/, /Ananda is scolded for five things, not one/, /spoke up for women who wanted to become nuns/, /is our reading\. The book only shows that they were kept/, /We do not know of any witness from outside the tradition/, /We read parts of each/, /What the teaching means is for others to say/] },
   { slug: 'push-against-what', label: /True story[\s\S]*史實/, refrain: [[/>Push against what\?<br>There is no air\.</g, 3], [/>靠乜嘢推？<br>嗰度冇空氣。</g, 3]],
     says: [/rests on what one student remembered/, /The line that comes back is ours/, /We joined many shots into one/, /left out what the editorial got right/, /might reach the Moon/, /We put them into Chinese ourselves/, /It was not signed/, /does not mention the book/, /we have not searched its whole archive/, /we could not open the newspaper’s own archive/, /never a gun/] },
+  { slug: 'come-to-bremen', label: /Retelling[\s\S]*改編/, refrain: [[/>Come to Bremen\.<br>We will make music\.</g, 3], [/>一齊去不來梅。<br>一齊玩音樂。</g, 3]],
+    says: [/The line that comes back is ours/, /is the book’s own line/, /We made it softer/, /The cock is to lose his head that same evening/, /never says how many robbers there were\. We drew three/, /there is no proof/, /says German Wikipedia/, /We have not checked them in the city’s own records/, /We read part of the Grimms’ notes/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -658,4 +660,40 @@ test('push-against-what: the air left in the tank and the years add up, he tried
   assert.equal(scene.match(/<path class="turn"/g).length, 4);
   assert.deepEqual(['moon', 'jar', 'revolver', 'goddard', 'newspaper', 'key', 'pump', 'students'].map((k) => scene.split(`id="${k}"`).length - 1), Array(8).fill(1));
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.turn\{/);
+});
+
+test('come-to-bremen: the four stand, sleep and are met in the order the tale gives, the years add up, and the robber hears the crow in the same beats', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'come-to-bremen');
+  const [n, t] = [text(notes), text(tale)];
+  // the tower: in the words, then from the ground up in the picture
+  assert.match(t, /donkey set his front feet on the window sill\. The dog jumped on the donkey’s back\. The cat climbed on the dog\. The cock flew up and sat on the cat’s head/);
+  assert.match(t, /驢仔將對前腳擺上窗台。狗跳上驢仔背脊。貓爬上狗背脊。公雞飛上去，坐喺貓個頭上面/);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  const feet = ['donkey', 'dog', 'cat', 'cock'].map((k) => Number(new RegExp(`<g id="${k}" transform="translate\\(\\d+ (\\d+)\\)`).exec(scene)[1]));
+  assert.deepEqual(feet, [...feet].sort((a, b) => b - a));
+  assert.equal(new Set(feet).size, 4);
+  assert.equal(scene.match(/<path class="cry"/g).length, 4, 'four voices');
+  assert.equal(scene.match(/<g class="robber"/g).length, 3);
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.cry\{/);
+  // each sleeps where the man meets it, and each turns into something else when he tells it
+  assert.match(t, /donkey lay down in the yard\. The dog lay behind the door\. The cat lay on the hearth[^.]*\. The cock sat on the beam/);
+  assert.match(t, /驢仔瞓喺院仔。狗瞓喺門後面。貓瞓喺爐邊[^。]*。公雞就企喺屋頂下面條橫樑/);
+  assert.match(t, /On the hearth he saw[\s\S]*the cat’s eyes[\s\S]*door, and the dog bit his leg[\s\S]*yard, and the donkey gave him a kick[\s\S]*beam, the cock woke[\s\S]*a witch[\s\S]*door a man with a knife stabbed my leg[\s\S]*yard a black monster[\s\S]*roof sits the judge/);
+  assert.match(t, /貓對眼[\s\S]*狗咬咗佢隻腳[\s\S]*院仔，驢仔踢咗佢[\s\S]*橫樑上面，公雞醒咗[\s\S]*巫婆[\s\S]*門口有個男人揸住把刀，拮咗我隻腳[\s\S]*院仔瞓住隻黑色怪物[\s\S]*屋頂仲坐住個法官/);
+  // what the cock cried and what the robber heard have the same number of beats
+  const beats = (re) => re.exec(t)[1].replace('doodle', 'doo dle').split(/[\s-]+/).length;
+  assert.equal(beats(/cried: “([^!]+)!”/), 5);
+  assert.equal(beats(/shouted: ‘([^!]+)!’/), 5);
+  assert.equal(/大聲啼：「([^」]+)」/.exec(t)[1].match(/！/g).length, /大聲嗌：『([^』]+)』/.exec(t)[1].match(/！/g).length);
+  // 1595, 1819, 1953, and the six animals of the older poem
+  const nums = (re) => re.exec(n).slice(1).map(Number);
+  const [print] = nums(/first printed it in (\d{4})/), [poem, before] = nums(/Rollenhagen, from (\d{4})\. That is (\d+) years before/), [statue, after] = nums(/In (\d{4}), which is (\d+) years after the book/);
+  assert.deepEqual([poem, print, statue], [1595, 1819, 1953]);
+  assert.deepEqual([print - poem, statue - print], [before, after]);
+  assert.match(n, /格林兄弟喺 1819 年第一次印[\s\S]*羅倫哈根 1595 年嘅一首詩，早過佢哋本書 224 年[\s\S]*1953 年，即係本書出咗 134 年之後/);
+  assert.equal(/six animals charge at a house[^:]*: ([^.]+)\./.exec(n)[1].split(/, | and /).length, 6);
+  assert.equal(/有六隻動物[^：]*：([^。]+)。/.exec(n)[1].split('，').length, 6);
+  // the title is the one place they never reach
+  assert.match(t, /They never saw Bremen\./);
+  assert.match(t, /佢哋從來冇見過不來梅。/);
 });
