@@ -10,6 +10,8 @@ const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')
 const home = read('index.html');
 const site = 'https://openstory.dawnstudio.app/';
 const text = (h) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+// the paragraphs of one language, as plain text
+const only = (h, l) => [...h.matchAll(new RegExp(`<p[^>]* lang="${l}">([\\s\\S]*?)</p>`, 'g'))].map((p) => text(p[1])).join(' ');
 
 // refrain: the line that comes back, and how often, in each language.
 const STORIES = [
@@ -920,8 +922,7 @@ test('ask-again: three questions get three answers, whose empire is asked only a
 
 test('i-will-remember: the tap comes from outside, the letters are counted, the island has the size the page says, and the picture agrees', () => {
   const { main: m, story: tale, page: whole } = STORIES.find((s) => s.slug === 'i-will-remember');
-  const only = (l) => [...tale.matchAll(new RegExp(`<p[^>]* lang="${l}">([\\s\\S]*?)</p>`, 'g'))].map((p) => text(p[1])).join(' ');
-  const [e, z, n] = [only('en'), only('zh-Hant'), text(m)];
+  const [e, z, n] = [only(tale, 'en'), only(tale, 'zh-Hant'), text(m)];
   // the king promises, the boys go, nobody taps, and then the boy he sent away taps him
   assert.match(e, /“I will remember\.” And he sent the boys and their sticks away\.[\s\S]*Nobody tapped\. Nobody heard\.[\s\S]*He lifted his foot\. Something soft tapped him on the eyes\.[\s\S]*“I sent you away,”[\s\S]*“But when you are thinking, who is there to remember\?”/);
   assert.match(z, /「由聽日開始，我會記得。」跟住，佢叫啲男仔同啲棍全部走。[\s\S]*冇人拍。 冇人聽到。[\s\S]*佢提起隻腳。 有樣軟熟嘅嘢，輕輕拍咗佢對眼一下。[\s\S]*「我叫咗你走㗎。」[\s\S]*「我知。不過你諗緊嘢嗰陣，邊個喺度幫你記？」/);
@@ -948,8 +949,7 @@ test('i-will-remember: the tap comes from outside, the letters are counted, the 
 
 test('who-says-so: the chain is the same everywhere, nobody in it saw the signing, the hours add up, and the picture agrees', () => {
   const { main: m, story: tale, page: whole } = STORIES.find((s) => s.slug === 'who-says-so');
-  const only = (l) => [...tale.matchAll(new RegExp(`<p[^>]* lang="${l}">([\\s\\S]*?)</p>`, 'g'))].map((p) => text(p[1])).join(' ');
-  const [e, z, n] = [only('en'), only('zh-Hant'), text(m)];
+  const [e, z, n] = [only(tale, 'en'), only(tale, 'zh-Hant'), text(m)];
   // the first time nobody waits for the answer; the last time people ask, are told, and only then dance
   assert.match(e, /“Who says so\?” Nobody waited for the answer\.[\s\S]*“Who says so\?” Well, who did\?[\s\S]*They came out to ask\. “The war is over!” “Who says so\?” This time, somebody could tell them\. And then they danced\.$/);
   assert.match(z, /「邊個講㗎？」 冇人等個答案。[\s\S]*「邊個講㗎？」 咁到底係邊個講？[\s\S]*佢哋係落嚟問。 「打完仗喇！」 「邊個講㗎？」 今次，有人答到佢哋。 跟住，佢哋先跳舞。$/);
