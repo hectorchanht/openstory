@@ -1,0 +1,113 @@
+// Draws every icon file of this site from the one MARK below: node scripts/build-icons.mjs (no dependencies).
+// The mark: moon and star over two rolling hills. 64-unit box, one field colour to every edge (canon conv-686).
+// Launchers cut icons into a circle, so the maskable file has its own, smaller mark (conv-687;
+// W3C maskable safe zone: a circle of 40% radius). A test redraws the files and fails on any difference.
+import { writeFileSync } from 'node:fs'
+import { deflateSync } from 'node:zlib'
+import { fileURLToPath } from 'node:url'
+
+const FIELD = '#120f28'
+// Painted in order. f: colour; c: circle [x, y, r]; r: box [x, y, w, h, corner]; p: polygon; l: line through points, w wide, round ends.
+const MARK = [
+  {f: '#ffd166', c: [29.8,26.4,16.6]},
+  {f: '#120f28', c: [40.2,21.6,15]},
+  {f: '#ffefc2', p: [[46.4,9],[48.46,14.17],[54.01,14.53],[49.73,18.08],[51.1,23.47],[46.4,20.5],[41.7,23.47],[43.07,18.08],[38.79,14.53],[44.34,14.17]]},
+  {f: '#7c5cfa', l: [[9,50.24],[11.88,49.84],[14.75,49.3],[17.63,48.67],[20.5,48.01],[23.38,47.39],[26.25,46.87],[29.13,46.5],[32,46.32],[34.88,46.34],[37.75,46.56],[40.63,46.96],[43.5,47.5],[46.38,48.13],[49.25,48.79],[52.13,49.41],[55,49.93]], w: 3},
+  {f: '#e8590c', l: [[9,56.84],[11.88,56.44],[14.75,55.9],[17.63,55.27],[20.5,54.61],[23.38,53.99],[26.25,53.47],[29.13,53.1],[32,52.92],[34.88,52.94],[37.75,53.16],[40.63,53.56],[43.5,54.1],[46.38,54.73],[49.25,55.39],[52.13,56.01],[55,56.53]], w: 3},
+]
+export const ICONS = [
+  { file: 'apple-touch-icon.png', size: 180, scale: 0.81 },
+  { file: 'icon-192.png', size: 192, scale: 0.81 },
+  { file: 'icon-512.png', size: 512, scale: 0.81 },
+  { file: 'icon-512-maskable.png', size: 512, scale: 0.69 },
+]
+
+/** favicon.svg: the same mark as a vector. */
+export const svg = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${FIELD}"/>` + MARK.map(({ f, c, r, p, l, w }) =>
+  c ? `<circle cx="${c[0]}" cy="${c[1]}" r="${c[2]}" fill="${f}"/>`
+  : r ? `<rect x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="${r[4]}" fill="${f}"/>`
+  : p ? `<polygon points="${p.join(' ')}" fill="${f}"/>`
+  : `<polyline points="${l.join(' ')}" fill="none" stroke="${f}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`).join('') + '</svg>\n'
+
+const toLine = (x, y, [ax, ay], [bx, by]) => {
+  const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy)))
+  return Math.hypot(x - ax - t * dx, y - ay - t * dy)
+}
+function hit({ c, r, p, l, w }, x, y) {
+  if (c) return Math.hypot(x - c[0], y - c[1]) <= c[2]
+  if (r) {
+    const [rx, ry, rw, rh, k] = r
+    if (x < rx || y < ry || x > rx + rw || y > ry + rh) return false
+    return Math.hypot(Math.max(rx + k - x, x - rx - rw + k, 0), Math.max(ry + k - y, y - ry - rh + k, 0)) <= k
+  }
+  if (p) {
+    let inside = false
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+      const [ax, ay] = p[i], [bx, by] = p[j]
+      if ((ay > y) !== (by > y) && x < (bx - ax) * (y - ay) / (by - ay) + ax) inside = !inside
+    }
+    return inside
+  }
+  for (let i = 1; i < l.length; i++) if (toLine(x, y, l[i - 1], l[i]) <= w / 2) return true
+  return false
+}
+const rgbOf = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
+// The box round a shape: most samples miss most shapes.
+function box({ c, r, p, l, w = 0 }) {
+  if (c) return [c[0] - c[2], c[1] - c[2], c[0] + c[2], c[1] + c[2]]
+  if (r) return [r[0], r[1], r[0] + r[2], r[1] + r[3]]
+  const xs = (p || l).map(q => q[0]), ys = (p || l).map(q => q[1])
+  return [Math.min(...xs) - w / 2, Math.min(...ys) - w / 2, Math.max(...xs) + w / 2, Math.max(...ys) + w / 2]
+}
+const PAINT = MARK.map(s => ({ ...s, rgb: rgbOf(s.f), box: box(s) })).reverse(), GROUND = rgbOf(FIELD)
+const at = (x, y) => {
+  for (const s of PAINT) if (x >= s.box[0] && y >= s.box[1] && x <= s.box[2] && y <= s.box[3] && hit(s, x, y)) return s.rgb
+  return GROUND
+}
+
+const SUB = 6 // SUB x SUB samples per pixel, for smooth edges
+export function draw({ size, scale }) {
+  const rgb = Buffer.alloc(size * size * 3)
+  const unit = (p, s) => (((p + (s + 0.5) / SUB) / size - 0.5) / scale + 0.5) * 64
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    // A large icon's pixel is smaller than any detail: one colour in its corners is one colour in all of it.
+    if (size > 100) {
+      const e = SUB - 1, one = at(unit(x, 0), unit(y, 0))
+      if (one === at(unit(x, e), unit(y, 0)) && one === at(unit(x, 0), unit(y, e)) && one === at(unit(x, e), unit(y, e))) {
+        one.forEach((v, c) => { rgb[(y * size + x) * 3 + c] = v })
+        continue
+      }
+    }
+    const sum = [0, 0, 0]
+    for (let j = 0; j < SUB; j++) for (let i = 0; i < SUB; i++) at(unit(x, i), unit(y, j)).forEach((v, c) => { sum[c] += v })
+    sum.forEach((v, c) => { rgb[(y * size + x) * 3 + c] = Math.round(v / SUB ** 2) })
+  }
+  return rgb
+}
+
+function crc32(buf) {
+  let c = ~0
+  for (const b of buf) { c ^= b; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1 }
+  return ~c >>> 0
+}
+function chunk(type, data) {
+  const body = Buffer.concat([Buffer.from(type, 'latin1'), data]), out = Buffer.alloc(body.length + 8)
+  out.writeUInt32BE(data.length, 0)
+  body.copy(out, 4)
+  out.writeUInt32BE(crc32(body), body.length + 4)
+  return out
+}
+function png(size, rgb) {
+  const head = Buffer.alloc(13)
+  head.writeUInt32BE(size, 0); head.writeUInt32BE(size, 4)
+  head[8] = 8; head[9] = 2 // 8-bit RGB, no alpha: nothing for a launcher to fill in
+  const rows = Buffer.alloc(size * (size * 3 + 1)) // filter byte 0 per row
+  for (let y = 0; y < size; y++) rgb.copy(rows, y * (size * 3 + 1) + 1, y * size * 3, (y + 1) * size * 3)
+  return Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), chunk('IHDR', head), chunk('IDAT', deflateSync(rows, { level: 9 })), chunk('IEND', Buffer.alloc(0))])
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const write = (file, data) => { writeFileSync(new URL('../' + file, import.meta.url), data); console.log('wrote ' + file) }
+  write('favicon.svg', svg())
+  for (const i of ICONS) write(i.file, png(i.size, draw(i)))
+}
