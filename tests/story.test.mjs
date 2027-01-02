@@ -62,6 +62,8 @@ const STORIES = [
     says: [/The harbour, the song and the people are made up\. The counting is not/, /is probably “decidedly more advantageous”/, /his numbers were few and uncertain/, /He did both tests himself, at different times/, /less than half as many readings/, /would surely not land on these exact numbers/, /waiting is not a cure/, /He had one person to test, himself/, /We have read only its summary/, /parts of the other two/, /A story is not a sea chart/] },
   { slug: 'not-a-word-is-mine', label: /Legend[\s\S]*傳說/, refrain: [[/>“Not a word is mine\.<br>I heard it so\.”</g, 3], [/>「冇一個字係我作。<br>我聽返嚟係噉。」</g, 3]],
     says: [/Whether it happened is another matter/, /The discourses themselves do not say who is speaking/, /The line that comes back is ours/, /we gave it to Purana as well/, /Ananda is scolded for five things, not one/, /spoke up for women who wanted to become nuns/, /is our reading\. The book only shows that they were kept/, /We do not know of any witness from outside the tradition/, /We read parts of each/, /What the teaching means is for others to say/] },
+  { slug: 'push-against-what', label: /True story[\s\S]*史實/, refrain: [[/>Push against what\?<br>There is no air\.</g, 3], [/>靠乜嘢推？<br>嗰度冇空氣。</g, 3]],
+    says: [/rests on what one student remembered/, /The line that comes back is ours/, /We joined many shots into one/, /left out what the editorial got right/, /might reach the Moon/, /We put them into Chinese ourselves/, /It was not signed/, /does not mention the book/, /we have not searched its whole archive/, /we could not open the newspaper’s own archive/, /never a gun/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -403,8 +405,10 @@ test('the-horse-who-knew-when-to-stop: the counts come out of the book’s perce
 test('every story has its own Chinese page title, so none is left over from the page it was copied from', () => {
   const titles = STORIES.map((s) => {
     const title = /document\.title=l==="zh"\?"([^"]+)"/.exec(s.page)[1];
-    assert.ok(title.startsWith(`${/<h1>[\s\S]*?lang="zh-Hant">([^<]+)</.exec(s.main)[1]}：`), `${s.slug}: ${title}`);
-    return title.split('：')[1];
+    const name = /<h1>[\s\S]*?lang="zh-Hant">([^<]+)</.exec(s.main)[1];
+    const lead = name.endsWith('？') ? name : `${name}：`; // a question mark already ends the name
+    assert.ok(title.startsWith(lead) && title.length > lead.length, `${s.slug}: ${title}`);
+    return title.slice(lead.length);
   });
   assert.equal(new Set(titles).size, STORIES.length, titles.join('\n'));
 });
@@ -622,4 +626,36 @@ test('not-a-word-is-mine: the monks and the small rules add up, Ananda says he d
   assert.equal(scene.match(/<path class="new"/g).length, 3, 'three new boards in the mended roof');
   assert.ok(scene.includes('Three boards in the roof are pale and new') && scene.includes('屋頂有三塊木板係淺色嘅'));
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.beam\{/);
+});
+
+test('push-against-what: the air left in the tank and the years add up, he tried it before they laughed, and the revolver turns four times', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'push-against-what');
+  const [n, t] = [text(notes), text(tale)];
+  const nums = (re) => re.exec(n).slice(1).map(Number);
+  // share of the air left: 760 mm of mercury outside, 1.5 mm after 25 minutes, 0.5 mm at the lowest
+  const [full, low, mins, one] = nums(/holds up (\d+) mm of mercury\. The pump brought that down to ([\d.]+) mm in (\d+) minutes, or about 1 part in (\d+)/);
+  assert.deepEqual([full, low, mins], [760, 1.5, 25]);
+  assert.equal(Math.round(full / low / 100) * 100, one);
+  assert.equal(Math.round(full / 0.5 / 100) * 100, 1500);
+  assert.match(n, /done at 0\.5 mm, or about 1 part in 1,500/);
+  assert.match(n, /760 毫米水銀。個泵用 25 分鐘抽到剩 1\.5 毫米，即係大約 500 份剩 1 份。[^。]*0\.5 毫米，即係大約 1500 份剩 1 份/);
+  for (const s of ['After twenty-five minutes, only one part in five hundred was left', '抽咗二十五分鐘，五百份空氣，淨返一份']) assert.ok(t.includes(s), s);
+  // the test, the letter, the book, then the laughing: in that order
+  const order = nums(/^[\s\S]*?In (\d{4}), in a laboratory[\s\S]*?letter of September (\d{4})[\s\S]*?book is dated (\d{4})\. The editorial came out on 13 January (\d{4})/);
+  assert.deepEqual(order, [1915, 1916, 1919, 1920]);
+  const [from, to, years] = nums(/From January (\d+) to July (\d+) is (\d+) years/);
+  assert.equal(to - from, years);
+  assert.equal(years, 49);
+  const missed = (Date.UTC(1969, 6, 17) - Date.UTC(1945, 7, 10)) / (365.25 * 864e5);
+  assert.ok(missed > 23.9 && missed < 24, `${missed}`);
+  assert.match(n, /died on 10 August 1945, so he missed the correction by almost 24/);
+  assert.match(n, /1945 年 8 月 10 日過身，同嗰篇更正差咗將近 24 年/);
+  for (const s of ['forty-nine years before', '四十九年前', 'The Times regrets the error.', '時報對此錯誤表示遺憾。']) assert.ok(t.includes(s), s);
+  // four turns in the words, four rings in the picture
+  assert.match(t, /round it went\. Once\. Twice\. Three times\. Four\. 槍一響[\s\S]*“So much for The New York Times,” said Goddard/);
+  assert.match(t, /一個圈。兩個圈。三個圈。四個圈。 “So much for[\s\S]*戈達德話：「《紐約時報》，不過如此。」/);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.equal(scene.match(/<path class="turn"/g).length, 4);
+  assert.deepEqual(['moon', 'jar', 'revolver', 'goddard', 'newspaper', 'key', 'pump', 'students'].map((k) => scene.split(`id="${k}"`).length - 1), Array(8).fill(1));
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.turn\{/);
 });
