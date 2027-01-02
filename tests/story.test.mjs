@@ -90,6 +90,8 @@ const STORIES = [
     says: [/Let us be assured of the Matter of Fact/, /It does not rule that a claim is true/, /Fontenelle does not say who asked the goldsmith/, /is the story’s line, and not the whole truth/, /the stone was right, because the outside was gold/, /only “if I remember aright”/, /may have passed on an ending that he had not checked/, /we have read only the summary/, /We have not seen the books of 1595 themselves/] },
   { slug: 'not-his-book', label: /True story[\s\S]*史實/, refrain: [[/>It was not his book\.<br>He read it anyway\.</g, 2], [/>本書唔係佢嘅。<br>佢照讀。</g, 2], [/>This one was his book\.<br>He sent it away\.</g, 1], [/>呢本書係佢嘅。<br>佢送咗出去。</g, 1], [/>It was not his book\.<br>But he was in it\.</g, 1], [/>本書唔係佢嘅。<br>但係佢喺入面。</g, 1]],
     says: [/“anyway” does not mean in secret/, /not what he saw the first time/, /another man’s lost job/, /his result does not yet show that they are/, /may not be the first time that the book named him/, /Faraday does not say, and we have found nobody who can prove it/, /We have not found his answer/, /did not read all of it/, /a door into depth, not a cage/] },
+  { slug: 'any-questions', label: /Legend[\s\S]*傳說/, refrain: [[/>“Enough, my friend\.<br>He is tired\.”</g, 3], [/>「夠喇，朋友。<br>佢好攰喇。」</g, 3], [/>“Enough, Ananda\.<br>Let him ask\.”</g, 1], [/>「夠喇，阿難。<br>俾佢問。」</g, 1], [/>“So tell a friend\.<br>Let him ask\.”</g, 1], [/>「噉就話俾朋友知。<br>俾佢問。」</g, 1]],
+    says: [/Nobody can show that it happened/, /So let a friend tell a friend\.”/, /He was not being unkind/, /The Pali book does not say\. The four Chinese versions that we looked at all say 120/, /That is a claim for his own side/, /“Do not look for the name” is ours/, /is how we read it/, /The five hundred do not say/, /We did not look for a study/, /not a perfect mask/, /We do not link to it here/, /not the whole discourse/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -433,7 +435,7 @@ test('every story has its own Chinese page title, so none is left over from the 
     const title = /document\.title=l==="zh"\?"([^"]+)"/.exec(s.page)[1];
     const name = /<h1>[\s\S]*?lang="zh-Hant">([^<]+)</.exec(s.main)[1];
     const lead = name.endsWith('？') ? name : `${name}：`; // a question mark already ends the name
-    assert.ok(title.startsWith(lead) && title.length > lead.length, `${s.slug}: ${title}`);
+    assert.ok(title.startsWith(lead) && /^[^|]*[\u4e00-\u9fff][^|]* \| OpenStory$/.test(title.slice(lead.length)), `${s.slug}: ${title}`);
     return title.slice(lead.length);
   });
   assert.equal(new Set(titles).size, STORIES.length, titles.join('\n'));
@@ -1069,4 +1071,36 @@ test('not-his-book: two borrowed books, one of his own, the years and pages add 
   assert.ok(scene.includes('three finished books are tied up') && scene.includes('三本釘好嘅書綁起咗') && scene.includes('one small blue spark') && scene.includes('一粒細細嘅藍色火花'));
   assert.match(whole, /og:image:alt" content="[^"]*an open book stands on the floor as tall as a door/);
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.spark\{/);
+});
+
+test('any-questions: three noes at the gate, three calls that nobody answers, the years and the path add up, and the picture agrees', () => {
+  const { main: m, story: tale, page: whole } = STORIES.find((s) => s.slug === 'any-questions');
+  const [e, z, n] = [only(tale, 'en'), only(tale, 'zh-Hant'), text(m)];
+  // each request meets the same no, and the third no is followed by the voice; then the calls, and only the last one names a friend
+  assert.match(e, /^Late one night(?:[\s\S]*?May I see him\?” “Enough, my friend\. He is tired\.”){3} And it was true\.[\s\S]*between the two trees\. “Enough, Ananda\. Let him ask\.”[\s\S]*they let him in\. Then the Buddha turned to his own people\.[\s\S]*“Ask me\.[\s\S]*Nobody said a word\. He asked a second time\.[^“]*Nobody said a word\. He asked a third time\.[^“]*Nobody said a word\. That same night[\s\S]*because you respect me,” he said\. “So tell a friend\. Let him ask\.” Even then, nobody did\.[\s\S]*nearly sent home\.$/);
+  assert.match(z, /^好耐以前(?:[\s\S]*?我可唔可以見下佢？」 「夠喇，朋友。 佢好攰喇。」){3} 阿難冇講大話[\s\S]*傳嚟一把聲。 「夠喇，阿難。 俾佢問。」[\s\S]*佢哋就收咗佢。 跟住，佛陀望向自己嘅弟子。[\s\S]*問我啦。[\s\S]*冇人出聲。 佢問第二次。[^「]*冇人出聲。 佢問第三次。[^「]*冇人出聲。 同一晚[\s\S]*所以唔問。」 「噉就話俾朋友知。 俾佢問。」 就算係噉，都冇人問。[\s\S]*叫返屋企嗰個。$/);
+  assert.deepEqual([e.split('May I see him?”').length - 1, e.split('Nobody said a word.').length - 1, z.split('我可唔可以見下佢？」').length - 1, z.split('冇人出聲。').length - 1], [3, 3, 3, 3]);
+  // the path has eight parts: the ones named and the ones left
+  const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
+  const [, named, left] = /he told him about it: ([^.]+), and (\w+) things more\./.exec(e);
+  const [, whole8, told] = /The path has (\w+) parts, and we named (\w+)\./.exec(n);
+  const parts = named.split(', ').length;
+  assert.deepEqual([WORDS[parts], WORDS[parts + WORDS.indexOf(left)]], [told, whole8]);
+  assert.ok(z.includes('睇得清楚，講真話，唔傷害人，時時留心，仲有另外四樣。') && n.includes('條路有八部分，我哋講咗四樣。'));
+  // he left home at 29, more than 50 years before the night on which he is 80
+  const [, left29, years, sum] = /he left home at (\d+), more than (\d+) years before\. \d+ and \d+ make (\d+),/.exec(n).map(Number);
+  assert.equal(left29 + years, sum);
+  assert.ok(sum < 80 && e.includes('He was eighty years old') && z.includes('佢八十歲'));
+  assert.ok(n.includes(`佢 ${left29} 歲離家，到嗰晚已經過咗 ${years} 年有多。${left29} 加 ${years} 係 ${sum}`));
+  assert.ok(e.includes('a hundred and twenty years old') && z.includes('一百二十歲') && n.includes('全部都話 120 歲'));
+  // OpenQ is named, and not linked while its page carries sponsored money links
+  assert.ok(n.includes('This story began at OpenQ') && n.includes('嘅排隊問答 OpenQ 開始'));
+  assert.doesNotMatch(whole, /href="https:\/\/openq\./);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.deepEqual(['class="tree"', 'class="monk"', 'id="buddha"', 'id="ananda"', 'id="subhadda"', 'id="stick"'].map((k) => scene.split(k).length - 1), [2, 15, 1, 1, 1, 1]);
+  assert.ok(scene.includes('fifteen monks sit in three rows') && scene.includes('十五個僧人，坐成三行') && n.includes('fewer than five hundred monks'));
+  assert.equal(new Set([...scene.matchAll(/class="monk" transform="translate\(\d+ (\d+)\)/g)].map((x) => x[1])).size, 3, 'three rows');
+  assert.equal(scene.match(/class="monk" transform="[^"]*rotate/g).length, 1, 'one leans to his neighbour');
+  assert.match(whole, /og:image:alt" content="[^"]*a friend holds up a hand to stop a man with a stick/);
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.petal\{/);
 });
