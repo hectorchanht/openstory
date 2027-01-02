@@ -68,6 +68,8 @@ const STORIES = [
     says: [/The line that comes back is ours/, /is the book’s own line/, /We made it softer/, /The cock is to lose his head that same evening/, /never says how many robbers there were\. We drew three/, /there is no proof/, /says German Wikipedia/, /We have not checked them in the city’s own records/, /We read part of the Grimms’ notes/] },
   { slug: 'not-there-yet', label: /Fiction[\s\S]*小說/, refrain: [[/>“How was today\?”<br>“I’m not there yet\.”</g, 2], [/>「今日過成點？」<br>「我仲未寫到。」</g, 2], [/>“How was today\?”<br>“I looked up\.”</g, 1], [/>「今日過成點？」<br>「我抬起頭。」</g, 1]],
     says: [/Her trouble is famous/, /Tristram has no Aunt Dot/, /A real writer speeds up, slows down and skips/, /may also come back to the nest to sleep/, /You need not be/, /a habit, and not a proof/, /and not the whole novel/, /We read that section and the start of the next/, /The Chinese wording of both writers is ours/] },
+  { slug: 'take-the-broom', label: /True story[\s\S]*史實/, refrain: [[/>It was not a yes\.<br>It was not a no\.</g, 3], [/>冇話好。<br>亦冇話唔好。</g, 3], [/>It was a yes\.</g, 1], [/>係話好。</g, 1]],
+    says: [/we have no other witness/, /We followed the later book/, /neither may be exact/, /The line that comes back is ours/, /gives him a bed in the school for those hours, and we left that out/, /are our guess/, /We have only his side\. We did not find hers/, /He did not do it alone/, /asked Black people to give up too much/, /There we read only the pages about/, /and we read part of it/, /The Chinese wording of every quotation is ours/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -742,4 +744,43 @@ test('not-there-yet: two days of writing for each day give every number on the p
   assert.equal(scene.match(/<g class="feather"/g).length, 1, 'one feather');
   assert.doesNotMatch(scene, /(id|class)="(bird|swallow|egg)/);
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.feather\{/);
+});
+
+test('take-the-broom: the sweeping, the sums and the picture agree with the two books', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'take-the-broom');
+  const [n, t] = [text(notes), text(tale)];
+  // three sweepings, one sentence each; one dusting and three more make four
+  assert.match(t, /He swept the floor\. He swept it again\. He swept it a third time\./);
+  assert.match(t, /佢掃地。再掃一次。掃到第三次。/);
+  const [, more] = /dusted the walls, the tables and the desks, and when he had finished he went back and did them ((?:again(?:, and )?)+)\./.exec(t);
+  assert.equal(1 + more.match(/again/g).length, 4);
+  assert.equal(1 + /抹完，返去((?:再抹，?)+)。/.exec(t)[1].match(/再抹/g).length, 4);
+  assert.ok(n.includes('swept the room three times and dusted it four times') && n.includes('掃咗三次，抹咗四次'));
+  assert.ok(n.includes('swept the room three times, and dusted it four. She rubbed'));
+  // fifty cents against ten dollars a month
+  assert.match(n, /cost ten dollars a month, so fifty cents was about a day and a half/);
+  assert.match(n, /食宿每個月要十蚊，所以五毫子大約夠一日半/);
+  assert.equal(0.5 / (10 / 30), 1.5);
+  // autumn 1872: his age by each birth year, and nine years to July 1881
+  const [, a, b, x, y, c, z] = /born in (\d{4}) or (\d{4}), which would make him (\d+) or (\d+)\. The National Park Service says (\d{4}), and that he was (\d+)\./.exec(n).map(Number);
+  assert.deepEqual([1872 - b, 1872 - a, 1872 - c], [x, y, z]);
+  assert.match(n, /係 1858 或者 1859 年出世，咁就係 13 或者 14 歲。美國國家公園管理局就話係 1856 年，即係 16 歲/);
+  assert.match(t, /In the autumn of 1872 .*Nine years later, he opened a school/);
+  assert.match(t, /1872 年秋天.*九年後，佢自己開咗間學校/);
+  const opened = +/on 4 July (\d{4}), with thirty students/.exec(n)[1];
+  assert.equal(opened - 1872, 9);
+  assert.match(n, /1881 年 7 月 4 日開學，有三十個學生/);
+  assert.match(t, /about five hundred miles/);
+  assert.match(t, /大約五百英里/);
+  // what was said to him stays as he wrote it
+  assert.match(t, /“Take the broom and sweep it\.”/);
+  assert.match(t, /“I guess you will do,” she said quietly, “to enter this institution\.”/);
+  // the hotel's no is told plainly, in both languages
+  assert.match(t, /That one was a no, and it was for the colour of his skin/);
+  assert.match(t, /呢次，係唔好，因為佢嘅膚色/);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.deepEqual(['booker', 'broom', 'mackie', 'desk', 'satchel', 'benches', 'door'].map((k) => scene.split(`<g id="${k}"`).length - 1), [1, 1, 1, 1, 1, 1, 1]);
+  assert.equal(scene.match(/<g class="window"/g).length, 2, 'two windows, as the picture text says');
+  assert.match(scene, /<g class="handkerchief"><path d="[^"]+" fill="#ffffff"\/>/, 'the handkerchief is still white');
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.handkerchief\{/);
 });
