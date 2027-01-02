@@ -13,4 +13,6 @@ description: Use when a new OpenStory story goes out. Lists the finished page on
 5. Add the story to the end of STORIES in `tests/story.test.mjs`, with a test for any number the page states.
 6. `git add -N` the new files, `node scripts/dawn-chrome.mjs sync`, then `node dawn-publish.mjs sync .`
    (from hectorchanht/dawn-studio, `lib/dawn-publish/v1/dawn-publish.mjs`).
-7. `npm test`, then look at the page at 320 px in both languages.
+7. `npm test`. Then `node scripts/look-story.cjs <slug> <base url> <outdir>` looks at the page at 320 px in both languages;
+   open the pictures it saves. Add `card` at the end to write the link card from the page's picture.
+8. `python3 scripts/break-story.py breaks.json` (list of `[file, text, broken text]`, kept outside the repo): every break must turn the tests red.
