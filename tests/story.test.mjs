@@ -74,6 +74,8 @@ const STORIES = [
     says: [/Sound does not freeze\. The story is a joke/, /Nobody had asked him, and it is said that it made him bitter/, /The line that comes back is ours/, /In the book the driver blows once, for the signal/, /the Baron balances the coach on his head/, /We found no proof either way/, /We did not find a test, so we do not say/, /not the whole of either book/, /rest on Wikipedia/, /All the Chinese wording is ours/] },
   { slug: 'the-missing-minute', label: /Legend[\s\S]*傳說/, refrain: [[/>The film stopped\.<br>The street did not\.</g, 3], [/>菲林停咗。<br>條街冇停。</g, 3], [/>The film stopped\.<br>The lady did not\.</g, 1], [/>菲林停咗。<br>位女士冇停。</g, 1], [/>The film ran on\.<br>The minute was gone\.</g, 1], [/>菲林繼續行。<br>嗰分鐘唔見咗。</g, 1]],
     says: [/That it happened is not/, /He was not the first/, /The line that comes back is ours/, /does not say how many/, /He does not name the vanishing lady there/, /we do not know who/, /Only Méliès tells it/, /impossible to check/, /prefers to believe him/, /All three are lost/, /We found no proof either way/, /not the whole essay/, /We did not read each historian’s own book/, /rest on Wikipedia/, /All the Chinese wording is ours/] },
+  { slug: 'the-ninth-line', label: /Fiction[\s\S]*小說/, refrain: [[/>“What’s the ninth\?”<br>“Everybody knows\.”</g, 3], [/>「第九條係乜？」<br>「人人都知啦。」</g, 3], [/>“What’s the ninth\?”<br>“Bring the lamp\.”</g, 1], [/>「第九條係乜？」<br>「攞盞燈嚟。」</g, 1]],
+    says: [/The place of the ninth oath was left blank in the Chinese copy/, /This was no kind little club/, /it is a crime to belong to one/, /Kiu’s porters are not a secret society/, /is our answer, and not a finding/, /could not trace it/, /We read all the oaths, and not the whole article/, /rest on the OpenTriad card/, /The Chinese wording of the English sources is ours/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -842,4 +844,35 @@ test('the missing minute: what goes by during the jam is what he finds after the
   assert.equal(scene.match(/class="woman"/g).length, 2);
   assert.match(scene, /id="omnibus" clip-path="url\(#before\)"/);
   assert.match(scene, /id="hearse" clip-path="url\(#after\)"/);
+});
+
+test('the-ninth-line: twelve rules and eleven written, seven answers for one place, each answer is done at the door, and the oaths add up', () => {
+  const { main: m, story: tale, page: whole } = STORIES.find((s) => s.slug === 'the-ninth-line');
+  const [t, n] = [text(tale), text(m)];
+  // three porters and four more give seven ninths
+  const asked = tale.match(/<br>“Everybody knows\.”/g).length;
+  assert.equal(asked + 4, 7);
+  assert.match(t, /Then four more people told her, all at once\. Now Kiu had seven ninths, and room for one\./);
+  assert.match(t, /跟住仲有四個人，同一時間講俾佢聽。阿喬而家有七條第九條，得一個位。/);
+  // what each one says is the ninth, that one does when somebody knocks
+  assert.match(t, /carry his load,” said Old Fuk[\s\S]*feed the children,” said Ngan[\s\S]*Leave a lamp in the window,” said Ding[\s\S]*Somebody knocked\.[\s\S]*Old Fuk took his load\. Ngan filled a bowl\. Ding put the lamp back in the window/);
+  assert.match(t, /福伯話：「有挑夫病咗，就幫佢擔埋[\s\S]*阿銀話：「有挑夫過咗身，就養佢啲細路[\s\S]*阿定話：「窗口要留盞燈[\s\S]*有人拍門。[\s\S]*福伯接過佢擔嘢。阿銀裝滿一碗。阿定將盞燈放返喺窗口/);
+  // both writers stop at the nine and go on with the ten
+  assert.match(t, /I wrote the nine\. Then somebody knocked\.[\s\S]*I wrote the ten\.[\s\S]*She wrote the nine\.[\s\S]*Somebody knocked\.[\s\S]*wrote the ten\./);
+  assert.match(t, /寫咗個『九』字，就有人拍門[\s\S]*我就寫第十條[\s\S]*佢寫咗個「九」字[\s\S]*有人拍門。[\s\S]*寫第十條。/);
+  // the list of 1841: 36 numbers, one blank; Li's oaths of mutual help
+  const help = [[4, 6], [11, 12], [14, 16], [20, 22], [26, 26], [29, 31], [33, 35]].reduce((s, [a, b]) => s + b - a + 1, 0);
+  const [, last] = /They are numbered to (\d+)\./.exec(n).map(Number);
+  const [, got, all] = /counts (\d+) of the (\d+) as help for each other/.exec(n).map(Number);
+  assert.deepEqual([all, got], [last - 1, help]);
+  assert.ok(got * 2 > all && (got - 1) * 2 < all, 'just over half');
+  assert.ok(n.includes(`編號去到 ${last}`) && n.includes(`實際得 ${all} 條`) && n.includes(`${all} 條入面有 ${got} 條`));
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  const marks = [...scene.matchAll(/<circle class="number" cx="(\d+)"[^>]*\/>(<path class="words")?/g)];
+  assert.equal(marks.length, 12);
+  assert.deepEqual(marks.flatMap((k, i) => (k[2] ? [] : [i + 1])), [9], 'only the ninth has no words');
+  assert.ok(marks.every((k, i) => i === 0 || Number(k[1]) < Number(marks[i - 1][1])), 'the rules run from right to left');
+  assert.equal(scene.match(/class="copied"/g).length, 8, 'eight rules are copied when she meets the gap');
+  assert.equal(scene.match(/class="porter"/g).length, asked);
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.flame\{/);
 });
