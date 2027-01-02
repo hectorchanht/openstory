@@ -60,6 +60,8 @@ const STORIES = [
     says: [/That does not prove that he ever told it/, /has no trial in it/, /it is unlikely that he wrote it/, /The books do not agree/, /The yawn, the fish and the snoring are ours/, /Everything after the line in the middle is ours/, /The donkey in it is far too big/, /In the three tellings we read, Demosthenes never says/, /Nobody can show that he did/, /not the whole book/, /A story is not legal advice/] },
   { slug: 'go-and-fetch-it', label: /Fiction[\s\S]*小說/, refrain: [[/>“Has it gone\?<br>Go and fetch it\.”</g, 3], [/>「唔見咗？<br>去攞返佢。」</g, 3]],
     says: [/The harbour, the song and the people are made up\. The counting is not/, /is probably “decidedly more advantageous”/, /his numbers were few and uncertain/, /He did both tests himself, at different times/, /less than half as many readings/, /would surely not land on these exact numbers/, /waiting is not a cure/, /He had one person to test, himself/, /We have read only its summary/, /parts of the other two/, /A story is not a sea chart/] },
+  { slug: 'not-a-word-is-mine', label: /Legend[\s\S]*傳說/, refrain: [[/>“Not a word is mine\.<br>I heard it so\.”</g, 3], [/>「冇一個字係我作。<br>我聽返嚟係噉。」</g, 3]],
+    says: [/Whether it happened is another matter/, /The discourses themselves do not say who is speaking/, /The line that comes back is ours/, /we gave it to Purana as well/, /Ananda is scolded for five things, not one/, /spoke up for women who wanted to become nuns/, /is our reading\. The book only shows that they were kept/, /We do not know of any witness from outside the tradition/, /We read parts of each/, /What the teaching means is for others to say/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -592,4 +594,32 @@ test('go-and-fetch-it: the times they sing come out of the readings in the book,
   assert.equal(scene.match(/<path class="rock"/g).length, 12, 'a rock for each name in the song');
   assert.deepEqual(['goat', 'loaf', 'widow', 'wren', 'tobb', 'ines', 'lantern'].map((k) => scene.split(`id="${k}"`).length - 1), [1, 1, 1, 1, 1, 1, 1]);
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.gone\{/);
+});
+
+test('not-a-word-is-mine: the monks and the small rules add up, Ananda says he did not ask, and the picture holds five hundred and one more', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'not-a-word-is-mine');
+  const [n, t] = [text(notes), text(tale)];
+  // Kassapa chooses 499 and Ananda makes 500
+  assert.match(t, /He chose four hundred and ninety-nine people[\s\S]*“You have left out Ananda,”[\s\S]*And that made five hundred\./);
+  assert.match(t, /佢揀咗四百九十九個人[\s\S]*「你漏咗阿難喎。」[\s\S]*噉就啱啱好五百個。/);
+  // the chapter's classes of rules, each opinion keeping one class more: 4, 13, 2, 30, 92 and 4
+  const sums = [4, 13, 2, 30, 92, 4].map((_, i, a) => a.slice(0, i + 1).reduce((x, y) => x + y));
+  assert.ok(n.includes(`They leave out ${sums[0]} rules, then ${sums.slice(1, 5).join(', ')} and ${sums[5]}, and call all the others small`));
+  assert.ok(n.includes(`除咗 ${sums.join(' 條，')} 條，其他都算小`));
+  assert.deepEqual(sums.slice(0, 3), [4, 17, 19]);
+  for (const s of ['“All but four of them are small,”', '“All but seventeen,”', '“All but nineteen!”', '除咗四條', '「除咗十七條。」', '「除咗十九條！」']) assert.ok(t.includes(s), s);
+  // he could have said anything, and says that he did not ask; the answer to Purana is not made up
+  assert.match(t, /Ananda could have said anything\.[\s\S]*“I did not ask,” he said\./);
+  assert.match(t, /阿難講乜都得。[\s\S]*佢話：「我冇問到。」/);
+  assert.match(t, /what did Kassapa say to that\? The old book does not tell us\./);
+  assert.match(t, /迦葉點答佢呢？本古書冇講。/);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  const monks = (id) => new RegExp(`<g id="${id}"[\\s\\S]*?\\n?</g>\\n(?=<use id=|<g id=)`).exec(scene)[0].split('href="#m"').length - 1;
+  const ids = ['ananda', 'kassapa', 'purana', 'side', 'other-side'].map((k) => scene.split(`id="${k}"`).length - 1);
+  assert.deepEqual(ids, [1, 1, 1, 1, 1]);
+  assert.match(scene, /<use id="other-side" href="#side"/);
+  assert.equal(2 * monks('side') + monks('front') + 2, 500, 'both sides, the front, Ananda and Kassapa');
+  assert.equal(scene.match(/<path class="new"/g).length, 3, 'three new boards in the mended roof');
+  assert.ok(scene.includes('Three boards in the roof are pale and new') && scene.includes('屋頂有三塊木板係淺色嘅'));
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.beam\{/);
 });

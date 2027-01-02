@@ -12,6 +12,7 @@ self.DAWN_OFFLINE = [
   "/icon-512.png",
   "/",
   "/lang.js",
+  "/not-a-word-is-mine",
   "/not-who-but-how-many",
   "/one-more-hop",
   "/one-twig-one-stone",
