@@ -33,6 +33,7 @@ self.DAWN_OFFLINE = [
   "/the-glass-case",
   "/the-horse-who-knew-when-to-stop",
   "/the-last-apple",
+  "/the-missing-minute",
   "/the-night-clerk",
   "/the-same-boat",
   "/the-seabird",

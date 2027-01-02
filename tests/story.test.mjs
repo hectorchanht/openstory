@@ -72,6 +72,8 @@ const STORIES = [
     says: [/we have no other witness/, /We followed the later book/, /neither may be exact/, /The line that comes back is ours/, /gives him a bed in the school for those hours, and we left that out/, /are our guess/, /We have only his side\. We did not find hers/, /He did not do it alone/, /asked Black people to give up too much/, /There we read only the pages about/, /and we read part of it/, /The Chinese wording of every quotation is ours/] },
   { slug: 'the-frozen-horn', label: /Retelling[\s\S]*改編/, refrain: [[/>He blew and he blew\.<br>Not a sound came out\.</g, 3], [/>佢吹呀吹。<br>一聲都冇。</g, 3], [/>Nobody blew\.<br>Out came the tune\.</g, 1], [/>冇人吹。<br>首歌走咗出嚟。</g, 1]],
     says: [/Sound does not freeze\. The story is a joke/, /Nobody had asked him, and it is said that it made him bitter/, /The line that comes back is ours/, /In the book the driver blows once, for the signal/, /the Baron balances the coach on his head/, /We found no proof either way/, /We did not find a test, so we do not say/, /not the whole of either book/, /rest on Wikipedia/, /All the Chinese wording is ours/] },
+  { slug: 'the-missing-minute', label: /Legend[\s\S]*傳說/, refrain: [[/>The film stopped\.<br>The street did not\.</g, 3], [/>菲林停咗。<br>條街冇停。</g, 3], [/>The film stopped\.<br>The lady did not\.</g, 1], [/>菲林停咗。<br>位女士冇停。</g, 1], [/>The film ran on\.<br>The minute was gone\.</g, 1], [/>菲林繼續行。<br>嗰分鐘唔見咗。</g, 1]],
+    says: [/That it happened is not/, /He was not the first/, /The line that comes back is ours/, /does not say how many/, /He does not name the vanishing lady there/, /we do not know who/, /Only Méliès tells it/, /impossible to check/, /prefers to believe him/, /All three are lost/, /We found no proof either way/, /not the whole essay/, /We did not read each historian’s own book/, /rest on Wikipedia/, /All the Chinese wording is ours/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -822,4 +824,22 @@ test('the-frozen-horn: the tunes come out in the order they went in, the sums ho
   assert.deepEqual([fills.length, new Set(fills).size], [5, 5], 'five tunes, each its own colour');
   assert.match(scene, /<path class="frost" d="[^"]+" fill="#f4f8fb"\/>/, 'the frost is still on the horn');
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.tune\{/);
+});
+
+test('the missing minute: what goes by during the jam is what he finds after the join, and the years add up', () => {
+  const { main: m, page: p } = STORIES.find((s) => s.slug === 'the-missing-minute');
+  const t = text(m);
+  assert.match(t, /Crunch,[\s\S]*The omnibus rolled away[\s\S]*Two women with umbrellas[\s\S]*black carriage[\s\S]*It had taken one minute[\s\S]*it turned into a hearse[\s\S]*two men in tall hats were two women with umbrellas/);
+  assert.match(t, /架公共馬車行走咗[\s\S]*兩個擔住遮嘅女人[\s\S]*一架黑色馬車[\s\S]*前後用咗一分鐘[\s\S]*變咗做一架靈車[\s\S]*變咗做兩個擔遮嘅女人/);
+  const year = (re) => Number(re.exec(t)[1]);
+  const told = year(/wrote it down in (\d{4})/), lady = year(/“The Vanishing Lady” is from (\d{4})/), edison = year(/In (\d{4}), one year before the lady in the garden/);
+  assert.equal(told - lady, 11);
+  assert.match(t, /about eleven years after his first films/);
+  assert.match(t, /大約十一年之後/);
+  assert.equal(lady - edison, 1);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(p)[0];
+  assert.equal(scene.match(/class="man"/g).length, 2);
+  assert.equal(scene.match(/class="woman"/g).length, 2);
+  assert.match(scene, /id="omnibus" clip-path="url\(#before\)"/);
+  assert.match(scene, /id="hearse" clip-path="url\(#after\)"/);
 });
