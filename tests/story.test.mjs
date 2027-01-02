@@ -86,6 +86,8 @@ const STORIES = [
     says: [/The line that comes back is ours/, /No paper that we read says that anybody in the crowd asked it/, /Some surely danced at once/, /It doubted the cable, but it still printed it/, /Another agency passed the false news on/, /it was writing about a rival/, /was no friend of its rival/, /no source says how many cars there were/, /gives that official no name/, /People disagreed at once/, /We leave that one to you/, /We read the reports on the armistice, not the whole papers/, /It is a fan page, and not the team’s own/, /The Chinese wording of all of them is ours/] },
   { slug: 'the-cat-in-the-window', label: /Fiction[\s\S]*小說/, refrain: [[/>Same window\.<br>Same cat\.</g, 3], [/>同一個窗。<br>同一隻貓。</g, 3], [/>Same window\.<br>Warm cat\.</g, 1], [/>同一個窗。<br>隻貓暖笠笠。</g, 1]],
     says: [/the town are made up\. The trick is real/, /A careful one would have looked at his own picture/, /So the question is not what kept Ines safe/, /Even that is not a full promise/, /where the story has three/, /its numbers show only a part/, /The fingerprint cannot say/, /would mark honest Mrs Bell’s card as well/, /so we do not say that it would/, /passes it on as he heard it/, /The Chinese wording of every source is ours/, /A story is not legal advice/] },
+  { slug: 'the-golden-tooth', label: /Retelling[\s\S]*改編/, refrain: [[/>They all asked why\.<br>Nobody asked if\.</g, 3], [/>人人都問點解。<br>冇人問係咪。</g, 3], [/>They all asked why\.<br>One boy asked if\.</g, 1], [/>人人都問點解。<br>一個男仔問係咪。</g, 1]],
+    says: [/Let us be assured of the Matter of Fact/, /It does not rule that a claim is true/, /Fontenelle does not say who asked the goldsmith/, /is the story’s line, and not the whole truth/, /the stone was right, because the outside was gold/, /only “if I remember aright”/, /may have passed on an ending that he had not checked/, /we have read only the summary/, /We have not seen the books of 1595 themselves/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -1009,4 +1011,33 @@ test('the-cat-in-the-window: only the owner knows the cat, she asks for no money
   // the FTC's numbers are the same in both languages
   assert.ok(n.includes('nearly 65,000 rental scams') && n.includes('about 65 million dollars') && n.includes('接近 65,000 宗') && n.includes('大約 6,500 萬美元'));
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.card\{/);
+});
+
+test('the-golden-tooth: four men and five works, the boy’s age, the sun is nowhere near the Ram, and the picture agrees', () => {
+  const { main: m, story: tale, page: whole } = STORIES.find((s) => s.slug === 'the-golden-tooth');
+  const [e, z, n] = [only(tale, 'en'), only(tale, 'zh-Hant'), text(m)];
+  // the narrator says what people could see, never that the tooth was gold; the leaf comes off at the end
+  assert.match(e, /^In 1593, in Silesia, a boy of seven[\s\S]*one of the big ones at the back shone like gold\.[\s\S]*“It is very good gold\. Somebody has laid a leaf of it over your tooth[\s\S]*“And under it\?” said the boy\.[\s\S]*Under it was a tooth\.[\s\S]*One boy asked if\.$/);
+  assert.match(z, /^1593 年，西里西亞有個七歲男仔[\s\S]*後面有隻大牙，金光閃閃。[\s\S]*貼咗塊金葉[\s\S]*「噉下面呢？」[\s\S]*下面，係一隻牙。[\s\S]*一個男仔問係咪。$/);
+  // Horst, Ruland, Ingolstetter, Ruland again, Libavius
+  assert.match(e, /called Horst, and he wrote a book\.[\s\S]*called Ruland wrote a book[\s\S]*Two years later a third man, Ingolstetter, wrote one[\s\S]*Ruland answered him at once[\s\S]*a fourth man, Libavius[\s\S]*That made five\./);
+  assert.match(z, /霍斯特[\s\S]*寫咗本書[\s\S]*魯蘭嘅醫生，又為隻牙寫咗一本。兩年之後，第三個人英格斯特特寫咗一本[\s\S]*魯蘭即刻寫返一份回應[\s\S]*第四個人利巴菲烏斯[\s\S]*噉就五份喇。/);
+  assert.ok(n.includes('Four men, five works.') && n.includes('四個人，五份著作。') && whole.includes('five books and one goldsmith') && whole.includes('五份著作，一個金匠'));
+  // seven in 1593, and two years after the books of 1595
+  const [, first, last] = /the four years from (\d{4}) to (\d{4})\./.exec(n).map(Number);
+  assert.deepEqual([first, last, 7 + last - first], [1593, 1595 + 2, 11]);
+  assert.ok(e.includes('the boy was eleven') && z.includes('男仔已經十一歲') && n.includes('七歲，加 1593 到 1597 年嗰四年'));
+  // where the sun stands on 22 December 1585, in either calendar: the Ram is the first 30 degrees, from March
+  const sun = (ms) => { const d = ms / 864e5 - 10957.5, g = (357.528 + 0.9856003 * d) * Math.PI / 180; return (((280.46 + 0.9856474 * d + 1.915 * Math.sin(g)) % 360) + 360) % 360; };
+  assert.ok(sun(Date.UTC(1585, 2, 25)) < 30, 'in late March it is in the Ram');
+  for (const day of [22, 32]) assert.ok(sun(Date.UTC(1585, 11, day)) > 260 && sun(Date.UTC(1585, 11, day)) < 290);
+  assert.ok(n.includes('on 22 December') && n.includes('does not reach the Ram until March') && n.includes('12 月 22 日') && n.includes('要到 3 月先入白羊宮'));
+  // the other ending has a surgeon and no goldsmith, and the page says so
+  assert.match(n, /But was there a goldsmith\?[\s\S]*Perhaps not\. A letter dated 31 December 1595 tells another ending\.[\s\S]*The surgeon who came saw the trick\./);
+  assert.match(n, /但係真係有金匠？[\s\S]*可能冇。有封信，日期係 1595 年 12 月 31 日[\s\S]*外科醫生，睇穿咗個把戲。/);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.deepEqual(['class="book"', 'class="scholar"', 'id="gold-tooth"', 'id="boy"', 'id="goldsmith"', 'id="shop"', 'id="tower"'].map((k) => scene.split(k).length - 1), [5, 4, 1, 1, 1, 1, 1]);
+  assert.ok(scene.includes('four scholars') && scene.includes('five great books') && scene.includes('五本大書') && scene.includes('四個戴黑帽嘅學者'));
+  assert.match(whole, /og:image:alt" content="[^"]*four scholars write on top of a tower of five great books/);
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.glint\{/);
 });
