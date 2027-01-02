@@ -9,6 +9,7 @@ self.DAWN_OFFLINE = [
   "/favicon.svg",
   "/four-not-three",
   "/go-and-fetch-it",
+  "/i-will-remember",
   "/icon-192.png",
   "/icon-512-maskable.png",
   "/icon-512.png",

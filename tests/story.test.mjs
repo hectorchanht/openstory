@@ -78,6 +78,8 @@ const STORIES = [
     says: [/The place of the ninth oath was left blank in the Chinese copy/, /This was no kind little club/, /it is a crime to belong to one/, /Kiu’s porters are not a secret society/, /is our answer, and not a finding/, /could not trace it/, /We read all the oaths, and not the whole article/, /rest on the OpenTriad card/, /The Chinese wording of the English sources is ours/] },
   { slug: 'ask-again', label: /Legend[\s\S]*傳說/, refrain: [[/>“Is that all\?”<br>“That is all\.”</g, 3], [/>「就係咁多？」<br>「就係咁多。」</g, 3], [/>“Is that all\?”<br>“Ask again\.”</g, 1], [/>「就係咁多？」<br>「再問一次。」</g, 1]],
     says: [/how Herodotus, a Greek writer, told it about a century later/, /simply an invention of the Delphic priesthood/, /We also left things out/, /sold its people as slaves/, /For the shield we read only the summary/] },
+  { slug: 'i-will-remember', label: /Retelling[\s\S]*改編/, refrain: [[/>Tap on the mouth\.<br>Tap on the ear\.</g, 3], [/>輕輕拍嘴。<br>輕輕拍耳。</g, 3], [/>Nobody tapped\.<br>Nobody heard\.</g, 1], [/>冇人拍。<br>冇人聽到。</g, 1]],
+    says: [/the second half is ours/, /We made him forget, where Swift made him cruel/, /the king never sends the flappers away/, /some people need no tap/, /We left out Swift’s jokes about the wives/, /he reports what friends believed/, /We found no proof either way/, /We did not look for a study, so we do not say/, /not the company called OpenAI/, /We read chapter 2 in full, and parts of chapters 1, 3 and 4/, /We read only those pages/, /Claude, the AI made by the same company, helped to write this page/, /The Chinese wording of all of them is ours/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -912,4 +914,32 @@ test('ask-again: three questions get three answers, whose empire is asked only a
   assert.deepEqual(['window', 'temple', 'days', 'door', 'table', 'croesus', 'fire', 'pot'].map((k) => scene.split(`<g id="${k}"`).length - 1), [1, 1, 1, 1, 1, 1, 1, 1]);
   assert.match(scene, /<path id="lid"/);
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.steam\{/);
+});
+
+test('i-will-remember: the tap comes from outside, the letters are counted, the island has the size the page says, and the picture agrees', () => {
+  const { main: m, story: tale, page: whole } = STORIES.find((s) => s.slug === 'i-will-remember');
+  const only = (l) => [...tale.matchAll(new RegExp(`<p[^>]* lang="${l}">([\\s\\S]*?)</p>`, 'g'))].map((p) => text(p[1])).join(' ');
+  const [e, z, n] = [only('en'), only('zh-Hant'), text(m)];
+  // the king promises, the boys go, nobody taps, and then the boy he sent away taps him
+  assert.match(e, /“I will remember\.” And he sent the boys and their sticks away\.[\s\S]*Nobody tapped\. Nobody heard\.[\s\S]*He lifted his foot\. Something soft tapped him on the eyes\.[\s\S]*“I sent you away,”[\s\S]*“But when you are thinking, who is there to remember\?”/);
+  assert.match(z, /「由聽日開始，我會記得。」跟住，佢叫啲男仔同啲棍全部走。[\s\S]*冇人拍。 冇人聽到。[\s\S]*佢提起隻腳。 有樣軟熟嘅嘢，輕輕拍咗佢對眼一下。[\s\S]*「我叫咗你走㗎。」[\s\S]*「我知。不過你諗緊嘢嗰陣，邊個喺度幫你記？」/);
+  // who did not need a tap at the start gets one at the end
+  assert.match(e, /Gulliver shook his head\. He could listen without any help[\s\S]*He did not see that the king had come to say goodbye\.[\s\S]*He looked at Gulliver\. He lifted his stick\. Tap on the mouth\. Tap on the ear\.$/);
+  assert.match(z, /格列佛擰頭。佢自己識聽[\s\S]*佢冇留意到，國王嚟咗同佢講再見。[\s\S]*輕輕拍耳。$/);
+  // one letter, then three, then seven: the same seven are counted, read, told again and drawn
+  assert.match(e, /sent up a letter[\s\S]*there were three letters\. The day after that there were seven\.[\s\S]*counted seven letters[\s\S]*read all seven aloud/);
+  assert.match(z, /將封信綁喺條繩度[\s\S]*有三封信。第三日，有七封。[\s\S]*數到七封信[\s\S]*將七封信逐封讀出嚟/);
+  assert.ok(n.includes('Three days later a town was in the dark, seven letters were waiting') && n.includes('三日之後，一個小鎮冇咗太陽，七封信等緊人睇'));
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.equal(scene.match(/<g class="letter">/g).length, 7);
+  assert.ok(scene.includes('Four strings with seven letters') && scene.includes('四條繩、七封信'));
+  assert.equal(/<g id="strings">([\s\S]*?)<\/g><\/g><\/g>\n/.exec(scene)[1].match(/stroke="#f1e6cf"/g).length, 4);
+  assert.deepEqual(['sun', 'town', 'island', 'palace', 'king', 'boy', 'stick'].map((k) => scene.split(`<g id="${k}"`).length - 1), [1, 1, 1, 1, 1, 1, 1]);
+  assert.match(scene, /<ellipse id="balloon"/);
+  // a circle 7837 yards across, in acres of 4840 square yards
+  const [, yards, acres] = /a circle (\d+) yards across, and he says that it therefore contains ten thousand acres\. We worked it out: (\d+) acres\./.exec(n).map(Number);
+  assert.equal(Math.round(Math.PI * (yards / 2) ** 2 / 4840), acres);
+  assert.ok(Math.abs(acres - 10000) < 50, 'very nearly right');
+  assert.ok(n.includes(`直徑 ${yards} 碼`) && n.includes(`我哋計過：${acres} 英畝`));
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.letter\{/);
 });
