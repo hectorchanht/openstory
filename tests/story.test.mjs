@@ -54,6 +54,8 @@ const STORIES = [
     says: [/The village is made up, and the sum is real/i, /Bram is not one of them/, /Pia goes a little too far/, /by luck alone/, /Ten evenings are too few to say/, /So the number alone is not enough/, /We have read only its summary/, /We worked out the scores and the chances ourselves/] },
   { slug: 'the-wave-with-no-earthquake', label: /True story[\s\S]*史實/, refrain: [[/>The sea came in\.<br>The land lay still\.</g, 3], [/>海水湧入嚟。<br>塊地冇郁過。</g, 3]],
     says: [/No people, no events and no speeches are added/, /The line that comes back is ours/, /is our thought, not his/, /The headman’s page did not solve the puzzle/, /but the page is not signed/, /Nobody is sure any more what it meant/, /Nobody can show for certain that it was this one/, /Nobody can name the day/, /but not the whole book/, /We read only the summary of the first/, /A story is not safety advice/] },
+  { slug: 'the-birds-and-the-curtain', label: /Legend[\s\S]*傳說/, refrain: [[/>It was only paint\.<br>But what paint!</g, 3], [/>不過係顏料。<br>但係畫得真好！</g, 3]],
+    says: [/Nobody can show that they happened/, /Pliny himself writes only that it is said/, /The line that comes back is ours/, /In Pliny he only asks for the curtain to be taken away/, /are our thought, not his/, /We know of no painting by either man that is left/, /We have not looked for a test/, /Pliny gives him no words at all/, /not the whole book/, /Seneca adds “I think”/, /Only do not say that it surely happened/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -524,4 +526,20 @@ test('the-wave-with-no-earthquake: the clocks, the years and the trees add up, a
   assert.equal(/<g id="waves"[\s\S]*?<\/g>/.exec(scene)[0].match(/<path/g).length, 7);
   assert.ok(n.includes('The seven pale lines on the water stand for the seven times') && n.includes('水面嗰七條淺色嘅線'));
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.tide\{/);
+});
+
+test('the-birds-and-the-curtain: the years add up, and the picture has five birds and gives the secret away by the legs', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'the-birds-and-the-curtain');
+  const [n, t] = [text(notes), text(tale)];
+  // the first Olympiad began in 776 BC and each one is four years; there is no year 0 between BC and AD
+  const [, nth, bc, ad, gap] = /fourth year of the (\d+)th Olympiad\. That is (\d+) BC\. His own book is from about AD (\d+), more than (\d+) years later/.exec(n).map(Number);
+  assert.equal(776 - 4 * (nth - 1) - 3, bc);
+  assert.ok(bc + ad - 1 > gap && bc + ad - 1 < gap + 10, String(bc + ad - 1));
+  assert.ok(n.includes(`第 ${nth} 屆奧林匹亞嘅第四年，即係公元前 ${bc} 年`) && n.includes(`公元 ${ad} 年嘅，隔咗超過 ${gap} 年`));
+  for (const s of ['The curtain was the picture.', 'I fooled the birds. But Parrhasius fooled me, and I am a painter.', 'I painted the grapes better than the boy', '塊布簾，就係幅畫。', '我呃到啲雀仔。但係帕拉修斯呃到我', '我啲提子，畫得好過個男仔']) assert.ok(t.includes(s), s);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.deepEqual(['href="#bird"', 'class="easel"', 'id="grapes"', 'id="curtain"'].map((k) => scene.split(k).length - 1), [5, 2, 1, 1]);
+  assert.ok(scene.includes('five birds') && scene.includes('五隻雀仔') && n.includes('There are five birds in it') && n.includes('入面有五隻雀仔'));
+  assert.ok(n.includes('stand on the same kind of wooden legs') && n.includes('企喺同一款木架上面'));
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.flock\{/);
 });
