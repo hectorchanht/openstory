@@ -80,6 +80,8 @@ const STORIES = [
     says: [/how Herodotus, a Greek writer, told it about a century later/, /simply an invention of the Delphic priesthood/, /We also left things out/, /sold its people as slaves/, /For the shield we read only the summary/] },
   { slug: 'i-will-remember', label: /Retelling[\s\S]*改編/, refrain: [[/>Tap on the mouth\.<br>Tap on the ear\.</g, 3], [/>輕輕拍嘴。<br>輕輕拍耳。</g, 3], [/>Nobody tapped\.<br>Nobody heard\.</g, 1], [/>冇人拍。<br>冇人聽到。</g, 1]],
     says: [/the second half is ours/, /We made him forget, where Swift made him cruel/, /the king never sends the flappers away/, /some people need no tap/, /We left out Swift’s jokes about the wives/, /he reports what friends believed/, /We found no proof either way/, /We did not look for a study, so we do not say/, /not the company called OpenAI/, /We read chapter 2 in full, and parts of chapters 1, 3 and 4/, /We read only those pages/, /Claude, the AI made by the same company, helped to write this page/, /The Chinese wording of all of them is ours/] },
+  { slug: 'who-says-so', label: /True story[\s\S]*史實/, refrain: [[/>“The war is over!”<br>“Who says so\?”</g, 3], [/>「打完仗喇！」<br>「邊個講㗎？」</g, 3]],
+    says: [/The line that comes back is ours/, /No paper that we read says that anybody in the crowd asked it/, /Some surely danced at once/, /It doubted the cable, but it still printed it/, /Another agency passed the false news on/, /it was writing about a rival/, /was no friend of its rival/, /no source says how many cars there were/, /gives that official no name/, /People disagreed at once/, /We leave that one to you/, /We read the reports on the armistice, not the whole papers/, /It is a fan page, and not the team’s own/, /The Chinese wording of all of them is ours/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -942,4 +944,38 @@ test('i-will-remember: the tap comes from outside, the letters are counted, the 
   assert.ok(Math.abs(acres - 10000) < 50, 'very nearly right');
   assert.ok(n.includes(`直徑 ${yards} 碼`) && n.includes(`我哋計過：${acres} 英畝`));
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.letter\{/);
+});
+
+test('who-says-so: the chain is the same everywhere, nobody in it saw the signing, the hours add up, and the picture agrees', () => {
+  const { main: m, story: tale, page: whole } = STORIES.find((s) => s.slug === 'who-says-so');
+  const only = (l) => [...tale.matchAll(new RegExp(`<p[^>]* lang="${l}">([\\s\\S]*?)</p>`, 'g'))].map((p) => text(p[1])).join(' ');
+  const [e, z, n] = [only('en'), only('zh-Hant'), text(m)];
+  // the first time nobody waits for the answer; the last time people ask, are told, and only then dance
+  assert.match(e, /“Who says so\?” Nobody waited for the answer\.[\s\S]*“Who says so\?” Well, who did\?[\s\S]*They came out to ask\. “The war is over!” “Who says so\?” This time, somebody could tell them\. And then they danced\.$/);
+  assert.match(z, /「邊個講㗎？」 冇人等個答案。[\s\S]*「邊個講㗎？」 咁到底係邊個講？[\s\S]*佢哋係落嚟問。 「打完仗喇！」 「邊個講㗎？」 今次，有人答到佢哋。 跟住，佢哋先跳舞。$/);
+  // president, admiral, officer, somebody: in the tale, and again in the short telling
+  assert.match(e, /New York had it from the agency’s president, in a port in France\. He had it from an admiral\. The admiral had it from an officer in Paris\. And the officer had it from somebody whose name we do not know\.[\s\S]*Not one of them had seen anybody sign\./);
+  assert.match(z, /社長係聽一個海軍上將講。上將係聽巴黎一個軍官講。軍官又係聽另一個人講[\s\S]*冇一個親眼見過有人簽字。/);
+  assert.match(n, /the cable had it from a man, who had it from an admiral, who had it from an officer, who had it from somebody\./);
+  assert.match(n, /封電報係聽一個人講，嗰個人係聽上將講，上將係聽軍官講，軍官又係聽另一個人講。/);
+  assert.match(n, /Jackson, the naval attaché at the embassy, wired Admiral Wilson in the port of Brest\. Wilson showed the wire to Howard\./);
+  // from Thursday to Monday, and from the false end of the fighting to the real one, both in French time
+  const [day, real] = [/Thursday the seventh of November 1918/, /On Monday, long before daylight/].map((r) => e.search(r));
+  assert.ok(day >= 0 && real > day);
+  const [thursday, monday] = [new Date(Date.UTC(1918, 10, 7, 14)), new Date(Date.UTC(1918, 10, 11, 11))];
+  assert.deepEqual([thursday.getUTCDay(), monday.getUTCDay()], [4, 1]);
+  const hours = (monday - thursday) / 36e5;
+  assert.ok(n.includes('stopped at two in the afternoon') && n.includes('stopped at eleven on Monday morning') && n.includes(`That is ${hours} hours later.`) && n.includes(`即係遲咗 ${hours} 個鐘`));
+  assert.ok(n.includes('Four days later the real news came') && n.includes('四日之後，真消息到咗') && whole.includes('a peace that was four days away'));
+  // in the cable they had signed at eleven; they were due to leave at noon
+  assert.match(n, /signed at eleven that morning[\s\S]*would leave at noon, French time[\s\S]*they were not yet due to set out/);
+  assert.match(n, /當日上午十一點簽咗[\s\S]*法國時間正午出發[\s\S]*連出發嘅時間都未到/);
+  assert.ok(e.includes('a hundred and fifty copies that said the peace was not signed') && z.includes('一百五十份報紙，寫住停戰未簽'));
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  const count = (c) => scene.split(`class="${c}"`).length - 1;
+  assert.deepEqual([count('car'), count('whiteflag'), count('mender')], [3, 3, 3]);
+  assert.ok(scene.includes('three motor cars with white flags') && scene.includes('three men with shovels') && scene.includes('三架掛住白旗') && scene.includes('三個揸鏟嘅人'));
+  assert.deepEqual(['city', 'france', 'crowd', 'stand', 'paper-snow'].map((k) => scene.split(`<g id="${k}"`).length - 1), [1, 1, 1, 1, 1]);
+  assert.match(scene, /<path id="cable"/);
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{#paper-snow\{/);
 });

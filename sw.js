@@ -44,6 +44,7 @@ self.DAWN_OFFLINE = [
   "/turn-the-chariot-round",
   "/two-quilts-one-bed",
   "/what-the-hand-knows",
+  "/who-says-so",
   "https://dawnstudio.app/lib/dawn-lang/v1/dawn-lang.js",
   "https://dawnstudio.app/lib/dawn-offline/v1/dawn-offline.js"
 ];
