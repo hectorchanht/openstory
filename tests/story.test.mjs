@@ -70,6 +70,8 @@ const STORIES = [
     says: [/Her trouble is famous/, /Tristram has no Aunt Dot/, /A real writer speeds up, slows down and skips/, /may also come back to the nest to sleep/, /You need not be/, /a habit, and not a proof/, /and not the whole novel/, /We read that section and the start of the next/, /The Chinese wording of both writers is ours/] },
   { slug: 'take-the-broom', label: /True story[\s\S]*史實/, refrain: [[/>It was not a yes\.<br>It was not a no\.</g, 3], [/>冇話好。<br>亦冇話唔好。</g, 3], [/>It was a yes\.</g, 1], [/>係話好。</g, 1]],
     says: [/we have no other witness/, /We followed the later book/, /neither may be exact/, /The line that comes back is ours/, /gives him a bed in the school for those hours, and we left that out/, /are our guess/, /We have only his side\. We did not find hers/, /He did not do it alone/, /asked Black people to give up too much/, /There we read only the pages about/, /and we read part of it/, /The Chinese wording of every quotation is ours/] },
+  { slug: 'the-frozen-horn', label: /Retelling[\s\S]*改編/, refrain: [[/>He blew and he blew\.<br>Not a sound came out\.</g, 3], [/>佢吹呀吹。<br>一聲都冇。</g, 3], [/>Nobody blew\.<br>Out came the tune\.</g, 1], [/>冇人吹。<br>首歌走咗出嚟。</g, 1]],
+    says: [/Sound does not freeze\. The story is a joke/, /Nobody had asked him, and it is said that it made him bitter/, /The line that comes back is ours/, /In the book the driver blows once, for the signal/, /the Baron balances the coach on his head/, /We found no proof either way/, /We did not find a test, so we do not say/, /not the whole of either book/, /rest on Wikipedia/, /All the Chinese wording is ours/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -783,4 +785,41 @@ test('take-the-broom: the sweeping, the sums and the picture agree with the two 
   assert.equal(scene.match(/<g class="window"/g).length, 2, 'two windows, as the picture text says');
   assert.match(scene, /<g class="handkerchief"><path d="[^"]+" fill="#ffffff"\/>/, 'the handkerchief is still white');
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.handkerchief\{/);
+});
+
+test('the-frozen-horn: the tunes come out in the order they went in, the sums hold, and the picture has five tunes and no one blowing', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'the-frozen-horn');
+  const [n, t] = [text(notes), text(tale)];
+  // five tunes go in by day, and the same five come out by the fire, in the same order
+  const tunes = { en: [/signal for the road|a march|a dance|a love song|the quiet one/g, /signal for the road|the march|the dance|the love song|the quiet one/g], zh: [/開路嗰個信號|進行曲|舞曲|情歌|靜靜哋/g, /開路嗰個信號|進行曲|舞曲|情歌|靜靜哋/g] };
+  for (const [lang, cut] of [['en', 'Nobody blew.'], ['zh-Hant', '冇人吹。']]) {
+    const own = text([...tale.matchAll(new RegExp(`<p[^>]* lang="${lang}">([\\s\\S]*?)</p>`, 'g'))].map((m) => m[1]).join(' '));
+    const halves = own.split(cut);
+    assert.equal(halves.length, 2, cut);
+    const [went, came] = halves.map((h, i) => h.match(tunes[lang === 'en' ? 'en' : 'zh'][i]).map((w) => w.replace(/^(a|the) /, '')));
+    assert.equal(went.length, 5, went.join());
+    assert.deepEqual(came, went);
+  }
+  // the Baron's age when the book came out in the autumn, and the years the song waited
+  const [, born] = /born on 11 May (\d{4})/.exec(n), [, book] = /came out in London in (\d{4})/.exec(n), [, age] = /He was (\d+) when the book came out/.exec(n);
+  assert.equal(book - born, +age);
+  assert.match(n, /1720 年 5 月 11 日出世.*本書出嗰陣，佢 65 歲/);
+  const [, sung] = /On 9 April (\d{4}), in Paris/.exec(n), [, heard, waited] = /In (\d{4}) a computer turned the line into sound\. The song had waited (\d+) years/.exec(n);
+  assert.equal(heard - sung, +waited);
+  assert.match(n, /1860 年 4 月 9 日.*2008 年，電腦.*首歌等咗 148 年/);
+  // the speed of sound in dry air
+  const speed = (c) => Math.round(331.3 * Math.sqrt(1 + c / 273.15));
+  const [, warm, fast, cold, slow] = /In air at (\d+) °C sound goes about (\d+) metres in a second, and at (\d+) below zero about (\d+)\./.exec(n).map(Number);
+  assert.deepEqual([speed(warm), speed(-cold)], [fast, slow]);
+  assert.match(n, /喺 20 °C 嘅空氣入面，聲音一秒行大約 343 米；零下 20 度，就大約 319 米/);
+  // the tall part stays as tall as the book has it, and the teller is known for what he is
+  assert.match(t, /The Baron was famous for his tall tales/);
+  assert.match(t, /男爵出晒名識車大炮/);
+  assert.ok(t.includes('The hedge was nine feet high.') && t.includes('道籬笆有九呎高') && n.includes('the nine-foot hedge') && n.includes('九呎高嘅籬笆'));
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.deepEqual(['window', 'hearth', 'tunes', 'horn', 'driver', 'baron'].map((k) => scene.split(`<g id="${k}"`).length - 1), [1, 1, 1, 1, 1, 1]);
+  const fills = [...scene.matchAll(/<path class="tune" d="[^"]+" fill="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual([fills.length, new Set(fills).size], [5, 5], 'five tunes, each its own colour');
+  assert.match(scene, /<path class="frost" d="[^"]+" fill="#f4f8fb"\/>/, 'the frost is still on the horn');
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.tune\{/);
 });

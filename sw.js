@@ -29,6 +29,7 @@ self.DAWN_OFFLINE = [
   "/the-donkeys-shadow",
   "/the-empty-column",
   "/the-first-word",
+  "/the-frozen-horn",
   "/the-glass-case",
   "/the-horse-who-knew-when-to-stop",
   "/the-last-apple",
