@@ -56,6 +56,8 @@ const STORIES = [
     says: [/No people, no events and no speeches are added/, /The line that comes back is ours/, /is our thought, not his/, /The headman’s page did not solve the puzzle/, /but the page is not signed/, /Nobody is sure any more what it meant/, /Nobody can show for certain that it was this one/, /Nobody can name the day/, /but not the whole book/, /We read only the summary of the first/, /A story is not safety advice/] },
   { slug: 'the-birds-and-the-curtain', label: /Legend[\s\S]*傳說/, refrain: [[/>It was only paint\.<br>But what paint!</g, 3], [/>不過係顏料。<br>但係畫得真好！</g, 3]],
     says: [/Nobody can show that they happened/, /Pliny himself writes only that it is said/, /The line that comes back is ours/, /In Pliny he only asks for the curtain to be taken away/, /are our thought, not his/, /We know of no painting by either man that is left/, /We have not looked for a test/, /Pliny gives him no words at all/, /not the whole book/, /Seneca adds “I think”/, /Only do not say that it surely happened/] },
+  { slug: 'the-donkeys-shadow', label: /Retelling[\s\S]*改編/, refrain: [[/>“The donkey, yes\.<br>The shadow, no\.”</g, 3], [/>「你租隻驢仔。<br>冇租個影。」</g, 3]],
+    says: [/That does not prove that he ever told it/, /has no trial in it/, /it is unlikely that he wrote it/, /The books do not agree/, /The yawn, the fish and the snoring are ours/, /Everything after the line in the middle is ours/, /The donkey in it is far too big/, /In the three tellings we read, Demosthenes never says/, /Nobody can show that he did/, /not the whole book/, /A story is not legal advice/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -542,4 +544,23 @@ test('the-birds-and-the-curtain: the years add up, and the picture has five bird
   assert.ok(scene.includes('five birds') && scene.includes('五隻雀仔') && n.includes('There are five birds in it') && n.includes('入面有五隻雀仔'));
   assert.ok(n.includes('stand on the same kind of wooden legs') && n.includes('企喺同一款木架上面'));
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.flock\{/);
+});
+
+test('the-donkeys-shadow: the years and the noon sun add up, the tale stops before the verdict, and the picture shows what it says', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'the-donkeys-shadow');
+  const [n, t] = [text(notes), text(tale)];
+  const [, play, born, gap] = /from (\d+) BC, an old man threatens to go to court over one\. Demosthenes was born in (\d+) BC, (\d+) years later/.exec(n).map(Number);
+  assert.equal(play - born, gap);
+  assert.ok(n.includes(`公元前 ${play} 年，阿里斯托芬`) && n.includes(`公元前 ${born} 年先出世，遲咗 ${gap} 年`));
+  // noon height of the midsummer sun: 90° less the latitude, plus the tilt of the Earth (23.4° now, a little more then)
+  const [, north, high, cm] = /about (\d+) degrees north\. At midsummer the noon sun there stands about (\d+) degrees high, and a thing one metre tall throws a shadow only about (\d+) centimetres/.exec(n).map(Number);
+  assert.equal(Math.round(90 - north + 23.4), high);
+  assert.equal(Math.round(100 / Math.tan((high * Math.PI) / 180)), cm);
+  assert.ok(n.includes(`北緯 ${north} 度`) && n.includes(`大約有 ${high} 度高`) && n.includes(`大約 ${cm} 厘米長`));
+  // the jury asks who won, and the story never answers
+  for (const s of ['Who won?', 'The man was saved.', '邊個贏呀？', '嗰個人，保住咗條命。']) assert.ok(t.includes(s), s);
+  assert.doesNotMatch(t, /(owner|young man) won|(驢主|後生仔)贏/);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.deepEqual(['sun', 'shade', 'donkey', 'young-man', 'owner', 'thistle', 'tree'].map((k) => scene.split(`id="${k}"`).length - 1), [1, 1, 1, 1, 1, 1, 0]);
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.tail\{/);
 });

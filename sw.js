@@ -20,6 +20,7 @@ self.DAWN_OFFLINE = [
   "/site.webmanifest",
   "/story.css",
   "/the-birds-and-the-curtain",
+  "/the-donkeys-shadow",
   "/the-empty-column",
   "/the-first-word",
   "/the-glass-case",
