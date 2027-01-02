@@ -66,6 +66,8 @@ const STORIES = [
     says: [/rests on what one student remembered/, /The line that comes back is ours/, /We joined many shots into one/, /left out what the editorial got right/, /might reach the Moon/, /We put them into Chinese ourselves/, /It was not signed/, /does not mention the book/, /we have not searched its whole archive/, /we could not open the newspaper’s own archive/, /never a gun/] },
   { slug: 'come-to-bremen', label: /Retelling[\s\S]*改編/, refrain: [[/>Come to Bremen\.<br>We will make music\.</g, 3], [/>一齊去不來梅。<br>一齊玩音樂。</g, 3]],
     says: [/The line that comes back is ours/, /is the book’s own line/, /We made it softer/, /The cock is to lose his head that same evening/, /never says how many robbers there were\. We drew three/, /there is no proof/, /says German Wikipedia/, /We have not checked them in the city’s own records/, /We read part of the Grimms’ notes/] },
+  { slug: 'not-there-yet', label: /Fiction[\s\S]*小說/, refrain: [[/>“How was today\?”<br>“I’m not there yet\.”</g, 2], [/>「今日過成點？」<br>「我仲未寫到。」</g, 2], [/>“How was today\?”<br>“I looked up\.”</g, 1], [/>「今日過成點？」<br>「我抬起頭。」</g, 1]],
+    says: [/Her trouble is famous/, /Tristram has no Aunt Dot/, /A real writer speeds up, slows down and skips/, /may also come back to the nest to sleep/, /You need not be/, /a habit, and not a proof/, /and not the whole novel/, /We read that section and the start of the next/, /The Chinese wording of both writers is ours/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -696,4 +698,48 @@ test('come-to-bremen: the four stand, sleep and are met in the order the tale gi
   // the title is the one place they never reach
   assert.match(t, /They never saw Bremen\./);
   assert.match(t, /佢哋從來冇見過不來梅。/);
+});
+
+test('not-there-yet: two days of writing for each day give every number on the page, the swallows have time to fly, and the picture shows what she missed', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'not-there-yet');
+  const [n, t] = [text(notes), text(tale)];
+  const DAY = 864e5, june1 = Date.UTC(2026, 5, 1);
+  const nth = (m, d) => (Date.UTC(2026, m - 1, d) - june1) / DAY + 1; // 1 June is day 1
+  const date = (k) => new Date(june1 + (k - 1) * DAY).toISOString().slice(5, 10);
+  const written = (k) => Math.floor(k / 2); // day k is finished on the evening of day 2k
+  assert.equal(date(2 * 1), '06-02', 'the first page is done on the evening of 2 June');
+  const [june, summer] = [nth(6, 30), nth(8, 31)];
+  assert.deepEqual([june, written(june), june - written(june)], [30, 15, 15]);
+  assert.deepEqual([summer, written(summer), summer - written(summer)], [92, 46, 46]);
+  assert.equal(date(written(summer)), '07-16', 'on 31 August she is finishing 16 July');
+  assert.equal(date(2 * summer), '12-01');
+  assert.ok(n.includes('After 30 days she has written 15, and 15 are waiting. After 92 days she has written 46, and 46 are waiting. At that speed she would finish 31 August on 1 December.'));
+  assert.ok(n.includes('過咗 30 日，佢寫好 15 日，仲有 15 日等緊。過咗 92 日，佢寫好 46 日，仲有 46 日等緊。照呢個速度，八月三十一號嗰日，要到十二月一號先寫得完'));
+  for (const s of ['It took her until the evening of the second of June', 'By the last night of June she had written down fifteen days. Fifteen more', 'On the last day of August, Nell was finishing the sixteenth of July', 'She had written down forty-six days. Forty-six more were waiting, with today at the very end. In June it had only been fifteen',
+    '寫到六月二號夜晚先寫完', '到六月最後一晚，佢寫好咗十五日。後面仲有十五日', '八月最後一日，妮妮就快寫完七月十六號', '寫好咗四十六日。仲有四十六日等緊，今日排喺最尾']) assert.ok(t.includes(s), s);
+  // today is one of the 46 and gets its line, so 45 pages stay white
+  assert.equal(nth(8, 30) - nth(7, 16), 45);
+  assert.match(t, /turned over forty-five white pages/);
+  assert.match(t, /揭過四十五版白紙/);
+  // the last line is as long as the story says
+  assert.equal('I looked up'.split(' ').length, 3);
+  assert.equal([...'我抬起頭'].length, 4);
+  assert.match(t, /“I looked up\.”[\s\S]*those three words/);
+  assert.match(t, /「我抬起頭。」[\s\S]*嗰四個字/);
+  // eggs on 16 July, gone by 24 August: inside the nesting times the page gives
+  const [sit0, sit1, stay0, stay1, gap] = /eggs for (\d+) to (\d+) days, and that the young leave the nest (\d+) to (\d+) days later\. So eggs on 16 July can be empty air by 24 August, which is (\d+) days/.exec(n).slice(1).map(Number);
+  assert.deepEqual([sit0, sit1, stay0, stay1], [16, 18, 20, 22]);
+  assert.equal(nth(8, 24) - nth(7, 16), gap);
+  assert.ok(gap >= sit0 + stay0 && gap <= sit1 + stay1);
+  assert.ok(n.includes(`孵蛋 ${sit0} 至 ${sit1} 日，雛鳥再過 ${stay0} 至 ${stay1} 日離竇`) && n.includes(`即係 ${gap} 日後`));
+  assert.match(t, /Nell turned to the twenty-fourth of August\. Swallows gone\. Nell busy\./);
+  assert.match(t, /妮妮揭到八月二十四號。 ?燕子走咗。妮妮唔得閒。/);
+  // Tristram: one day written in a year leaves 364
+  assert.match(n, /he has 364 more days to write/);
+  assert.match(n, /佢仲多咗 364 日要寫/);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.deepEqual(['nest', 'nell', 'chair', 'book', 'dot', 'line'].map((k) => scene.split(`<g id="${k}"`).length - 1), [1, 1, 1, 1, 1, 1]);
+  assert.equal(scene.match(/<g class="feather"/g).length, 1, 'one feather');
+  assert.doesNotMatch(scene, /(id|class)="(bird|swallow|egg)/);
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.feather\{/);
 });

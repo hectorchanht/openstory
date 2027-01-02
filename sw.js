@@ -14,6 +14,7 @@ self.DAWN_OFFLINE = [
   "/",
   "/lang.js",
   "/not-a-word-is-mine",
+  "/not-there-yet",
   "/not-who-but-how-many",
   "/one-more-hop",
   "/one-twig-one-stone",
