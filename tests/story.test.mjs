@@ -58,6 +58,8 @@ const STORIES = [
     says: [/Nobody can show that they happened/, /Pliny himself writes only that it is said/, /The line that comes back is ours/, /In Pliny he only asks for the curtain to be taken away/, /are our thought, not his/, /We know of no painting by either man that is left/, /We have not looked for a test/, /Pliny gives him no words at all/, /not the whole book/, /Seneca adds “I think”/, /Only do not say that it surely happened/] },
   { slug: 'the-donkeys-shadow', label: /Retelling[\s\S]*改編/, refrain: [[/>“The donkey, yes\.<br>The shadow, no\.”</g, 3], [/>「你租隻驢仔。<br>冇租個影。」</g, 3]],
     says: [/That does not prove that he ever told it/, /has no trial in it/, /it is unlikely that he wrote it/, /The books do not agree/, /The yawn, the fish and the snoring are ours/, /Everything after the line in the middle is ours/, /The donkey in it is far too big/, /In the three tellings we read, Demosthenes never says/, /Nobody can show that he did/, /not the whole book/, /A story is not legal advice/] },
+  { slug: 'go-and-fetch-it', label: /Fiction[\s\S]*小說/, refrain: [[/>“Has it gone\?<br>Go and fetch it\.”</g, 3], [/>「唔見咗？<br>去攞返佢。」</g, 3]],
+    says: [/The harbour, the song and the people are made up\. The counting is not/, /is probably “decidedly more advantageous”/, /his numbers were few and uncertain/, /He did both tests himself, at different times/, /less than half as many readings/, /would surely not land on these exact numbers/, /waiting is not a cure/, /He had one person to test, himself/, /We have read only its summary/, /parts of the other two/, /A story is not a sea chart/] },
 ].map((s) => {
   const page = read(`${s.slug}.html`);
   return { ...s, page, url: site + s.slug, main: page.slice(page.indexOf('<main'), page.indexOf('</main>')), story: /<article class="story"[\s\S]*?<\/article>/.exec(page)[0] };
@@ -563,4 +565,31 @@ test('the-donkeys-shadow: the years and the noon sun add up, the tale stops befo
   const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
   assert.deepEqual(['sun', 'shade', 'donkey', 'young-man', 'owner', 'thistle', 'tree'].map((k) => scene.split(`id="${k}"`).length - 1), [1, 1, 1, 1, 1, 1, 0]);
   assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.tail\{/);
+});
+
+test('go-and-fetch-it: the times they sing come out of the readings in the book, and the picture has twelve rocks', () => {
+  const { main: notes, story: tale, page: whole } = STORIES.find((s) => s.slug === 'go-and-fetch-it');
+  const [n, t] = [text(notes), text(tale)];
+  const nums = (re) => re.exec(n).slice(1).map(Number);
+  // chapter 8: nine lists of twelve syllables, 158 + 109 + 75 readings, and 56 on the fourth day
+  const [d1, d2, d3, sum, each, a, b, c, fourth] = nums(/The first day took (\d+) readings, the second (\d+) and the third (\d+)\. That is (\d+) in all, or (\d+) for each list: about (\d+), then (\d+), then (\d+)\. On the fourth day a list took about (\d+)/);
+  assert.deepEqual([d1, d2, d3], [158, 109, 75]);
+  assert.equal(d1 + d2 + d3, sum);
+  assert.deepEqual([d1, d2, d3, 56].map((x) => Math.round(x / 9)), [a, b, c, fourth]);
+  assert.deepEqual([a + b + c, sum / 9], [each, each]);
+  // chapters 6 and 8: six lists, 410 readings in one go, 41 the next day
+  const [all, one, next, left] = nums(/six such lists (\d+) times in one go, or about (\d+) times each\. The next day he needed (\d+) more, or about (\d+) for each/);
+  assert.deepEqual([all, next], [410, 41]);
+  assert.deepEqual([all, next].map((x) => Math.round(x / 6)), [one, left]);
+  for (const s of [`第一日讀咗 ${d1} 次，第二日 ${d2} 次，第三日 ${d3} 次。一共 ${sum} 次，即係每張表 ${each} 次：大約 ${a} 次，跟住 ${b} 次，跟住 ${c} 次。第四日，每張表大約要 ${fourth} 次`, `一口氣讀咗 ${all} 次，即係每張大約 ${one} 次。第二日，佢要再讀 ${next} 次，即係每張大約 ${left} 次`]) assert.ok(n.includes(s), s);
+  const EN = { 6: 'six', 7: 'seven', 8: 'Eight', 12: 'twelve', 18: 'eighteen', 38: 'Thirty-eight', 68: 'sixty-eight' };
+  for (const s of [`She sang it ${EN[a]} times`, `It took ${EN[b]}.`, `${EN[c]} times, that day`, `“${EN[each]}.”`, `He sang it ${EN[one]} times`, `Wren needed ${EN[fourth]} times. Tobb needed ${EN[left]}`, 'Eighteen, and twelve, and eight',
+    '佢唱咗十八次', '點知十二次就得', '嗰日，八次', '十八，加十二，加八。「三十八。」', '佢唱足六十八次', '雲妮要六次。阿托要七次']) assert.ok(t.includes(s), s);
+  // Wren knows the name and does not say it; Ines finds it herself
+  assert.match(t, /She did not say it\.[\s\S]*“The Widow,” said Ines/);
+  assert.match(t, /佢冇講出嚟。[\s\S]*伊內絲話：「寡婦。」/);
+  const scene = /<svg class="scene"[\s\S]*?<\/svg>/.exec(whole)[0];
+  assert.equal(scene.match(/<path class="rock"/g).length, 12, 'a rock for each name in the song');
+  assert.deepEqual(['goat', 'loaf', 'widow', 'wren', 'tobb', 'ines', 'lantern'].map((k) => scene.split(`id="${k}"`).length - 1), [1, 1, 1, 1, 1, 1, 1]);
+  assert.match(whole, /@media \(prefers-reduced-motion:no-preference\)\{\.gone\{/);
 });
